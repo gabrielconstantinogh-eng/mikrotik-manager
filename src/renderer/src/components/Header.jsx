@@ -3,15 +3,10 @@ import { Bell } from 'lucide-react'
 function Header({ title, description }) {
   return (
     <header className="mb-10 flex items-center justify-between">
-
       <div>
-        <h2 className="text-2xl font-bold">
-          {title}
-        </h2>
+        <h2 className="text-2xl font-bold">{title}</h2>
 
-        <p className="mt-1 text-sm text-slate-400">
-          {description}
-        </p>
+        <p className="mt-1 text-sm text-slate-400">{description}</p>
       </div>
 
       <div className="flex items-center gap-3">
@@ -23,7 +18,6 @@ function Header({ title, description }) {
           G
         </div>
       </div>
-
     </header>
   )
 }

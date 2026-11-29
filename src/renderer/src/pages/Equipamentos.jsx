@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from 'react'
 import {
   Plus,
@@ -20,28 +19,28 @@ import { equipmentService } from '../services/equipmentService'
 const inputClass =
   'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-blue-500'
 
-  const emptyForm = {
-    name: '',
-    host: '',
-    port: '8291',
-    username: 'admin',
-    password: '',
-    description: '',
-    favorite: false
-  }
+const emptyForm = {
+  name: '',
+  host: '',
+  port: '8291',
+  username: 'admin',
+  password: '',
+  description: '',
+  favorite: false
+}
 
 function EquipmentModal({ equipment, onClose, onSave }) {
   const [form, setForm] = useState(
     equipment
       ? {
-        name: equipment.name,
-        host: equipment.host,
-        port: String(equipment.port),
-        username: equipment.username,
-        password: '',
-        description: equipment.description || '',
-        favorite: Boolean(equipment.favorite)
-      }
+          name: equipment.name,
+          host: equipment.host,
+          port: String(equipment.port),
+          username: equipment.username,
+          password: '',
+          description: equipment.description || '',
+          favorite: Boolean(equipment.favorite)
+        }
       : emptyForm
   )
 
@@ -84,9 +83,7 @@ function EquipmentModal({ equipment, onClose, onSave }) {
             <h2 className="text-lg font-semibold text-white">
               {equipment ? 'Editar equipamento' : 'Novo equipamento'}
             </h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Informe os dados de conexão do MikroTik.
-            </p>
+            <p className="mt-1 text-sm text-slate-400">Informe os dados de conexão do MikroTik.</p>
           </div>
 
           <button
@@ -100,9 +97,7 @@ function EquipmentModal({ equipment, onClose, onSave }) {
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
           <div>
-            <label className="mb-1.5 block text-sm text-slate-300">
-              Nome do equipamento
-            </label>
+            <label className="mb-1.5 block text-sm text-slate-300">Nome do equipamento</label>
             <input
               name="name"
               value={form.name}
@@ -115,9 +110,7 @@ function EquipmentModal({ equipment, onClose, onSave }) {
 
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <label className="mb-1.5 block text-sm text-slate-300">
-                Endereço IP / Host
-              </label>
+              <label className="mb-1.5 block text-sm text-slate-300">Endereço IP / Host</label>
               <input
                 name="host"
                 value={form.host}
@@ -129,9 +122,7 @@ function EquipmentModal({ equipment, onClose, onSave }) {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm text-slate-300">
-                Porta
-              </label>
+              <label className="mb-1.5 block text-sm text-slate-300">Porta</label>
               <input
                 name="port"
                 type="number"
@@ -146,9 +137,7 @@ function EquipmentModal({ equipment, onClose, onSave }) {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-slate-300">
-              Usuário
-            </label>
+            <label className="mb-1.5 block text-sm text-slate-300">Usuário</label>
             <input
               name="username"
               value={form.username}
@@ -159,50 +148,44 @@ function EquipmentModal({ equipment, onClose, onSave }) {
             />
           </div>
 
+          <div>
+            <label className="mb-1.5 block text-sm text-slate-300">Senha</label>
 
-<div>
-  <label className="mb-1.5 block text-sm text-slate-300">
-    Senha
-  </label>
+            <div className="relative">
+              <input
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={form.password}
+                onChange={handleChange}
+                placeholder={
+                  equipment
+                    ? 'Deixe vazio para manter a senha atual'
+                    : 'Senha do MikroTik (opcional)'
+                }
+                autoComplete="new-password"
+                className={`${inputClass} pr-11`}
+              />
 
-  <div className="relative">
-    <input
-      name="password"
-      type={showPassword ? 'text' : 'password'}
-      value={form.password}
-      onChange={handleChange}
-      placeholder={
-        equipment
-          ? 'Deixe vazio para manter a senha atual'
-          : 'Senha do MikroTik (opcional)'
-      }
-      autoComplete="new-password"
-      className={`${inputClass} pr-11`}
-    />
+              <button
+                type="button"
+                onClick={() => setShowPassword((current) => !current)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-slate-200"
+                title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
 
-    <button
-      type="button"
-      onClick={() => setShowPassword((current) => !current)}
-      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 transition hover:text-slate-200"
-      title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-    >
-      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-    </button>
-  </div>
-
-  {equipment && (
-    <p className="mt-1.5 text-xs text-slate-500">
-      Por segurança, a senha atual não é exibida. Informe uma nova senha
-      somente se desejar substituí-la.
-    </p>
-  )}
-</div>
-
+            {equipment && (
+              <p className="mt-1.5 text-xs text-slate-500">
+                Por segurança, a senha atual não é exibida. Informe uma nova senha somente se
+                desejar substituí-la.
+              </p>
+            )}
+          </div>
 
           <div>
-            <label className="mb-1.5 block text-sm text-slate-300">
-              Descrição
-            </label>
+            <label className="mb-1.5 block text-sm text-slate-300">Descrição</label>
             <textarea
               name="description"
               value={form.description}
@@ -244,11 +227,7 @@ function EquipmentModal({ equipment, onClose, onSave }) {
               disabled={saving}
               className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60"
             >
-              {saving ? (
-                <LoaderCircle size={16} className="animate-spin" />
-              ) : (
-                <Save size={16} />
-              )}
+              {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}
               {saving ? 'Salvando...' : 'Salvar equipamento'}
             </button>
           </div>
@@ -290,12 +269,7 @@ function Equipamentos() {
     if (!term) return equipments
 
     return equipments.filter((equipment) =>
-      [
-        equipment.name,
-        equipment.host,
-        equipment.username,
-        equipment.description
-      ]
+      [equipment.name, equipment.host, equipment.username, equipment.description]
         .join(' ')
         .toLowerCase()
         .includes(term)
@@ -325,9 +299,7 @@ function Equipamentos() {
   }
 
   async function handleDelete(equipment) {
-    const confirmed = window.confirm(
-      `Deseja realmente excluir "${equipment.name}"?`
-    )
+    const confirmed = window.confirm(`Deseja realmente excluir "${equipment.name}"?`)
 
     if (!confirmed) return
 
@@ -343,7 +315,7 @@ function Equipamentos() {
     try {
       await equipmentService.update(equipment.id, {
         ...equipment,
-        favorite: !Boolean(equipment.favorite)
+        favorite: !equipment.favorite
       })
 
       await loadEquipments()
@@ -354,17 +326,12 @@ function Equipamentos() {
 
   return (
     <>
-      <Header
-        title="Equipamentos"
-        description="Gerencie seus roteadores MikroTik."
-      />
+      <Header title="Equipamentos" description="Gerencie seus roteadores MikroTik." />
 
       <section className="mt-8 space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-lg font-semibold text-white">
-              Seus equipamentos
-            </h2>
+            <h2 className="text-lg font-semibold text-white">Seus equipamentos</h2>
             <p className="mt-1 text-sm text-slate-400">
               {equipments.length} equipamento(s) cadastrado(s)
             </p>
@@ -380,10 +347,7 @@ function Equipamentos() {
         </div>
 
         <div className="relative max-w-md">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
-          />
+          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -409,9 +373,7 @@ function Equipamentos() {
               <Router size={36} className="mb-4 text-slate-600" />
 
               <h3 className="font-medium text-slate-200">
-                {search
-                  ? 'Nenhum equipamento encontrado'
-                  : 'Nenhum equipamento cadastrado'}
+                {search ? 'Nenhum equipamento encontrado' : 'Nenhum equipamento cadastrado'}
               </h3>
 
               <p className="mt-2 max-w-sm text-sm text-slate-500">
@@ -444,10 +406,7 @@ function Equipamentos() {
 
                 <tbody className="divide-y divide-slate-800">
                   {filteredEquipments.map((equipment) => (
-                    <tr
-                      key={equipment.id}
-                      className="transition hover:bg-slate-800/40"
-                    >
+                    <tr key={equipment.id} className="transition hover:bg-slate-800/40">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
@@ -455,9 +414,7 @@ function Equipamentos() {
                           </div>
 
                           <div>
-                            <div className="font-medium text-slate-100">
-                              {equipment.name}
-                            </div>
+                            <div className="font-medium text-slate-100">{equipment.name}</div>
                             <div className="mt-1 text-xs text-slate-500">
                               {equipment.description || 'Sem descrição'}
                             </div>
@@ -467,14 +424,10 @@ function Equipamentos() {
 
                       <td className="px-5 py-4">
                         <div className="text-slate-200">{equipment.host}</div>
-                        <div className="mt-1 text-xs text-slate-500">
-                          Porta {equipment.port}
-                        </div>
+                        <div className="mt-1 text-xs text-slate-500">Porta {equipment.port}</div>
                       </td>
 
-                      <td className="px-5 py-4 text-slate-400">
-                        {equipment.username}
-                      </td>
+                      <td className="px-5 py-4 text-slate-400">{equipment.username}</td>
 
                       <td className="px-5 py-4">
                         <div className="flex justify-end gap-1">
@@ -487,10 +440,7 @@ function Equipamentos() {
                                 : 'text-slate-500 hover:text-amber-400'
                             }`}
                           >
-                            <Star
-                              size={17}
-                              fill={equipment.favorite ? 'currentColor' : 'none'}
-                            />
+                            <Star size={17} fill={equipment.favorite ? 'currentColor' : 'none'} />
                           </button>
 
                           <button

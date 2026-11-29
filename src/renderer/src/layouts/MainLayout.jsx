@@ -1,10 +1,11 @@
+/* eslint-disable react/prop-types */
 import { Outlet } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 
-function MainLayout() {
+function MainLayout({ onLogout }) {
   return (
     <div className="flex h-screen overflow-hidden bg-slate-950 text-slate-100">
-      <Sidebar />
+      <Sidebar onLogout={onLogout} />
 
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-8">
         <Outlet />

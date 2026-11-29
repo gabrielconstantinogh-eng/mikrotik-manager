@@ -5,14 +5,11 @@ const api = {
   equipment: {
     list: () => ipcRenderer.invoke('equipment:list'),
 
-    create: (data) =>
-      ipcRenderer.invoke('equipment:create', data),
+    create: (data) => ipcRenderer.invoke('equipment:create', data),
 
-    update: (id, data) =>
-      ipcRenderer.invoke('equipment:update', id, data),
+    update: (id, data) => ipcRenderer.invoke('equipment:update', id, data),
 
-    delete: (id) =>
-      ipcRenderer.invoke('equipment:delete', id)
+    delete: (id) => ipcRenderer.invoke('equipment:delete', id)
   },
 
   security: {
@@ -20,16 +17,13 @@ const api = {
   },
 
   connectivity: {
-    check: (data) =>
-      ipcRenderer.invoke('connectivity:check', data),
+    check: (data) => ipcRenderer.invoke('connectivity:check', data),
 
-    checkAll: () =>
-      ipcRenderer.invoke('connectivity:check-all')
+    checkAll: () => ipcRenderer.invoke('connectivity:check-all')
   },
 
   winbox: {
-    open: (equipmentId) =>
-      ipcRenderer.invoke('winbox:open', equipmentId),
+    open: (equipmentId) => ipcRenderer.invoke('winbox:open', equipmentId),
 
     onClosed: (callback) => {
       const listener = (_event, data) => callback(data)
@@ -40,6 +34,15 @@ const api = {
         ipcRenderer.removeListener('winbox:closed', listener)
       }
     }
+  },
+  auth: {
+    login: (credentials) => ipcRenderer.invoke('auth:login', credentials),
+
+    restore: () => ipcRenderer.invoke('auth:restore'),
+
+    logout: () => ipcRenderer.invoke('auth:logout'),
+
+    getUser: () => ipcRenderer.invoke('auth:get-user')
   }
 }
 

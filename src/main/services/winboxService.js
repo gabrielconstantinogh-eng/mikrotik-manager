@@ -1,4 +1,3 @@
-
 import { spawn } from 'child_process'
 import { randomUUID } from 'crypto'
 import { accessSync, constants } from 'fs'
@@ -43,21 +42,12 @@ export async function openWinBox(equipmentId, onClose) {
   const sessionId = randomUUID()
 
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      WINBOX_PATH,
-      [
-        connectTo,
-        equipment.username,
-        password,
-        '<own>'
-      ],
-      {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true,
-        shell: false
-      }
-    )
+    const child = spawn(WINBOX_PATH, [connectTo, equipment.username, password, '<own>'], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+      shell: false
+    })
 
     child.once('error', () => {
       reject(new Error('Não foi possível iniciar o WinBox.'))

@@ -35,19 +35,13 @@ function pingHost(host) {
           return
         }
 
-        const match = output.match(
-          /(?:time|tempo)[=<]\s*([\d.,]+)\s*ms/i
-        )
+        const match = output.match(/(?:time|tempo)[=<]\s*([\d.,]+)\s*ms/i)
 
-        const parsedLatency = match
-          ? Number(match[1].replace(',', '.'))
-          : Date.now() - startedAt
+        const parsedLatency = match ? Number(match[1].replace(',', '.')) : Date.now() - startedAt
 
         resolve({
           online: true,
-          latencyMs: Number.isFinite(parsedLatency)
-            ? parsedLatency
-            : null
+          latencyMs: Number.isFinite(parsedLatency) ? parsedLatency : null
         })
       }
     )
@@ -84,11 +78,7 @@ export async function checkEquipmentConnectivity(host, port = 8291) {
 
   const numericPort = Number(port)
 
-  if (
-    !Number.isInteger(numericPort) ||
-    numericPort < 1 ||
-    numericPort > 65535
-  ) {
+  if (!Number.isInteger(numericPort) || numericPort < 1 || numericPort > 65535) {
     throw new Error('Porta TCP inválida.')
   }
 

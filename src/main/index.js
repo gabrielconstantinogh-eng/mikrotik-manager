@@ -8,6 +8,7 @@ import { registerEquipmentHandlers } from './ipc/equipmentHandlers'
 import { registerSecurityHandlers } from './ipc/securityHandlers'
 import { registerConnectivityHandlers } from './ipc/connectivityHandlers'
 import { registerWinBoxHandlers } from './ipc/winboxHandlers'
+import { registerAuthHandlers } from './ipc/authHandlers'
 
 function createWindow() {
   // Create the browser window.
@@ -55,6 +56,7 @@ app.whenReady().then(() => {
     registerSecurityHandlers() //inicializar handler de segurança em relação as senhas
     registerConnectivityHandlers() //inicializar handler de check de conectividade
     registerWinBoxHandlers() //chamada para inicializar o handler de abertura do winbox
+    registerAuthHandlers()
   } catch (error) {
     console.error('Erro ao inicializar banco de dados:', error)
     app.quit()

@@ -6,10 +6,7 @@ export function registerSecurityHandlers() {
 
     const backend = safeStorage.getSelectedStorageBackend()
 
-    const secure =
-      available &&
-      backend !== 'basic_text' &&
-      backend !== 'unknown'
+    const secure = available && backend !== 'basic_text' && backend !== 'unknown'
 
     return {
       available,

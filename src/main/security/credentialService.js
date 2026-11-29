@@ -1,18 +1,11 @@
-
 import { safeStorage } from 'electron'
 
 function ensureSecureStorage() {
   const available = safeStorage.isEncryptionAvailable()
   const backend = safeStorage.getSelectedStorageBackend()
 
-  if (
-    !available ||
-    backend === 'basic_text' ||
-    backend === 'unknown'
-  ) {
-    throw new Error(
-      'Armazenamento seguro indisponível. Não é possível proteger esta credencial.'
-    )
+  if (!available || backend === 'basic_text' || backend === 'unknown') {
+    throw new Error('Armazenamento seguro indisponível. Não é possível proteger esta credencial.')
   }
 }
 
@@ -33,7 +26,5 @@ export function decryptPassword(encryptedPassword) {
 
   ensureSecureStorage()
 
-  return safeStorage.decryptString(
-    Buffer.from(encryptedPassword)
-  )
+  return safeStorage.decryptString(Buffer.from(encryptedPassword))
 }

@@ -21,10 +21,7 @@ async function runWithConcurrency(items, limit, task) {
     }
   }
 
-  const workers = Array.from(
-    { length: Math.min(limit, items.length) },
-    () => worker()
-  )
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => worker())
 
   await Promise.all(workers)
 
@@ -43,39 +40,32 @@ export function registerConnectivityHandlers() {
   ipcMain.handle('connectivity:check-all', async () => {
     const equipments = listEquipments()
 
-    return runWithConcurrency(
-      equipments,
-      MAX_CONCURRENT_CHECKS,
-      async (equipment) => {
-        try {
-          const result = await checkEquipmentConnectivity(
-            equipment.host,
-            equipment.port
-          )
+    return runWithConcurrency(equipments, MAX_CONCURRENT_CHECKS, async (equipment) => {
+      try {
+        const result = await checkEquipmentConnectivity(equipment.host, equipment.port)
 
-          return {
-            id: equipment.id,
-            name: equipment.name,
-            ...result
-          }
-        } catch (error) {
-          return {
-            id: equipment.id,
-            name: equipment.name,
-            host: equipment.host,
-            checkedAt: new Date().toISOString(),
-            error: error.message,
-            ping: {
-              online: false,
-              latencyMs: null
-            },
-            winbox: {
-              port: equipment.port,
-              open: false
-            }
+        return {
+          id: equipment.id,
+          name: equipment.name,
+          ...result
+        }
+      } catch (error) {
+        return {
+          id: equipment.id,
+          name: equipment.name,
+          host: equipment.host,
+          checkedAt: new Date().toISOString(),
+          error: error.message,
+          ping: {
+            online: false,
+            latencyMs: null
+          },
+          winbox: {
+            port: equipment.port,
+            open: false
           }
         }
       }
-    )
+    })
   })
 }

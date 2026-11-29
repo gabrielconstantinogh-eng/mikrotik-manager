@@ -1,4 +1,3 @@
-
 import { Router, Wifi, Activity } from 'lucide-react'
 
 import Header from '../components/Header'
@@ -8,13 +7,9 @@ import EquipmentSection from '../components/EquipmentSection'
 function Dashboard() {
   return (
     <>
-      <Header
-        title="Dashboard"
-        description="Visão geral da sua infraestrutura de rede."
-      />
+      <Header title="Dashboard" description="Visão geral da sua infraestrutura de rede." />
 
       <section className="mb-8 grid grid-cols-3 gap-5">
-
         <StatCard
           title="Equipamentos cadastrados"
           value="0"
@@ -38,7 +33,6 @@ function Dashboard() {
           icon={Activity}
           iconColor="text-purple-400"
         />
-
       </section>
 
       <EquipmentSection />

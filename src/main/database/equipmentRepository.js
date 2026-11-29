@@ -1,4 +1,3 @@
-
 import { getDatabase } from './connection'
 import { encryptPassword } from '../security/credentialService'
 
@@ -36,49 +35,63 @@ function validateEquipment(data) {
 export function listEquipments() {
   const db = getDatabase()
 
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     SELECT id, name, host, port, username,
            description, favorite, created_at, updated_at
     FROM equipments
     ORDER BY favorite DESC, name COLLATE NOCASE ASC
-  `).all()
+  `
+    )
+    .all()
 }
 
 export function createEquipment(data) {
   const db = getDatabase()
   const equipment = validateEquipment(data)
 
-  const passwordEncrypted = equipment.password
-    ? encryptPassword(equipment.password)
-    : null
+  const passwordEncrypted = equipment.password ? encryptPassword(equipment.password) : null
 
-  const result = db.prepare(`
+  const result = db
+    .prepare(
+      `
     INSERT INTO equipments
       (name, host, port, username, description, favorite, password_encrypted)
     VALUES
       (@name, @host, @port, @username, @description, @favorite, @passwordEncrypted)
-  `).run({
-    ...equipment,
-    passwordEncrypted
-  })
+  `
+    )
+    .run({
+      ...equipment,
+      passwordEncrypted
+    })
 
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     SELECT id, name, host, port, username,
            description, favorite, created_at, updated_at
     FROM equipments
     WHERE id = ?
-  `).get(result.lastInsertRowid)
+  `
+    )
+    .get(result.lastInsertRowid)
 }
 
 export function updateEquipment(id, data) {
   const db = getDatabase()
   const equipment = validateEquipment(data)
 
-  const currentEquipment = db.prepare(`
+  const currentEquipment = db
+    .prepare(
+      `
     SELECT id, password_encrypted
     FROM equipments
     WHERE id = ?
-  `).get(id)
+  `
+    )
+    .get(id)
 
   if (!currentEquipment) return null
 
@@ -86,7 +99,8 @@ export function updateEquipment(id, data) {
     ? encryptPassword(equipment.password)
     : currentEquipment.password_encrypted
 
-  db.prepare(`
+  db.prepare(
+    `
     UPDATE equipments
     SET name = @name,
         host = @host,
@@ -97,26 +111,29 @@ export function updateEquipment(id, data) {
         password_encrypted = @passwordEncrypted,
         updated_at = CURRENT_TIMESTAMP
     WHERE id = @id
-  `).run({
+  `
+  ).run({
     ...equipment,
     passwordEncrypted,
     id
   })
 
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     SELECT id, name, host, port, username,
            description, favorite, created_at, updated_at
     FROM equipments
     WHERE id = ?
-  `).get(id)
+  `
+    )
+    .get(id)
 }
 
 export function deleteEquipment(id) {
   const db = getDatabase()
 
-  const result = db.prepare(
-    'DELETE FROM equipments WHERE id = ?'
-  ).run(id)
+  const result = db.prepare('DELETE FROM equipments WHERE id = ?').run(id)
 
   return result.changes > 0
 }
@@ -124,7 +141,9 @@ export function deleteEquipment(id) {
 export function getEquipmentCredentials(id) {
   const db = getDatabase()
 
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     SELECT
       id,
       name,
@@ -134,5 +153,7 @@ export function getEquipmentCredentials(id) {
       password_encrypted
     FROM equipments
     WHERE id = ?
-  `).get(id)
+  `
+    )
+    .get(id)
 }
