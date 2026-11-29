@@ -34,7 +34,7 @@ function formatTime(date) {
   })
 }
 
-function EquipmentCard({ equipment }) {
+function EquipmentCard({ equipment, onConnect, connecting }) {
   const online = equipment.ping?.online || equipment.winbox?.open
 
   const statusColor = online
@@ -123,16 +123,21 @@ function EquipmentCard({ equipment }) {
 
         <button
           type="button"
-          disabled={!equipment.winbox?.open}
+          onClick={() => onConnect(equipment.id)}
+          disabled={!equipment.winbox?.open || connecting}
           title={
             equipment.winbox?.open
-              ? 'Integração com WinBox será implementada em breve'
+              ? 'Abrir conexão no WinBox'
               : 'WinBox indisponível'
           }
           className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
         >
-          <PlugZap size={15} />
-          Conectar
+          {connecting ? (
+            <RefreshCw size={15} className="animate-spin" />
+          ) : (
+            <PlugZap size={15} />
+          )}
+          {connecting ? 'Abrindo...' : 'Conectar'}
         </button>
 
       </div>
@@ -148,8 +153,71 @@ function Conexoes() {
   const [error, setError] = useState('')
   const [lastUpdate, setLastUpdate] = useState(null)
   const [search, setSearch] = useState('')
+  const [connectingId, setConnectingId] = useState(null)
+  const [connectionMessage, setConnectionMessage] = useState(null)
 
   const runningRef = useRef(false)
+  const messageTimeoutRef = useRef(null)
+
+  
+const handleConnect = useCallback(async (equipmentId) => {
+  if (connectingId !== null) return
+
+  // Remove qualquer temporizador anterior.
+  if (messageTimeoutRef.current) {
+    clearTimeout(messageTimeoutRef.current)
+    messageTimeoutRef.current = null
+  }
+
+  setConnectingId(equipmentId)
+  setConnectionMessage(null)
+
+  try {
+    const result = await window.api.winbox.open(equipmentId)
+
+    setConnectionMessage({
+      type: 'success',
+      sessionId: result.sessionId,
+      text: 'WinBox iniciado. Aguarde a abertura da janela.'
+    })
+  } catch (err) {
+    const errorMessage = {
+      type: 'error',
+      text: err.message || 'Não foi possível iniciar o WinBox.'
+    }
+
+    setConnectionMessage(errorMessage)
+
+    // Remove a mensagem de erro após 5 segundos.
+    messageTimeoutRef.current = setTimeout(() => {
+      setConnectionMessage((current) =>
+        current === errorMessage ? null : current
+      )
+
+      messageTimeoutRef.current = null
+    }, 5000)
+  } finally {
+    setConnectingId(null)
+  }
+}, [connectingId])
+
+
+useEffect(() => {
+  const unsubscribe = window.api.winbox.onClosed(({ sessionId }) => {
+    setConnectionMessage((current) =>
+      current?.sessionId === sessionId ? null : current
+    )
+  })
+
+  return () => {
+    unsubscribe()
+
+    if (messageTimeoutRef.current) {
+      clearTimeout(messageTimeoutRef.current)
+    }
+  }
+}, [])
+
 
   const refresh = useCallback(async () => {
     if (runningRef.current) return
@@ -291,7 +359,23 @@ function Conexoes() {
           </div>
         )}
 
-{loading ? (
+        {connectionMessage && (
+          <div
+            className={`mb-5 flex items-center gap-3 rounded-lg p-4 text-sm ${
+              connectionMessage.type === 'success'
+                ? 'border border-emerald-500/20 bg-emerald-500/10 text-emerald-400'
+                : 'border border-red-500/20 bg-red-500/10 text-red-400'
+            }`}
+          >
+            {connectionMessage.type === 'success'
+              ? <CircleCheck size={18} />
+              : <CircleX size={18} />
+            }
+            {connectionMessage.text}
+          </div>
+        )}
+
+      {loading ? (
           <div className="rounded-xl border border-slate-800 bg-slate-900 p-10 text-center">
             <RefreshCw size={25} className="mx-auto animate-spin text-blue-400" />
             <p className="mt-4 text-sm text-slate-400">
@@ -325,10 +409,12 @@ function Conexoes() {
         ) : (
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
             {filteredEquipments.map((equipment) => (
-              <EquipmentCard
-                key={equipment.id}
-                equipment={equipment}
-              />
+                <EquipmentCard
+                  key={equipment.id}
+                  equipment={equipment}
+                  onConnect={handleConnect}
+                  connecting={connectingId === equipment.id}
+                />
             ))}
           </div>
         )}

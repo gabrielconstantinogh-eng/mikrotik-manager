@@ -7,6 +7,7 @@ import { initializeDatabase } from './database/connection'
 import { registerEquipmentHandlers } from './ipc/equipmentHandlers'
 import { registerSecurityHandlers } from './ipc/securityHandlers'
 import { registerConnectivityHandlers } from './ipc/connectivityHandlers'
+import { registerWinBoxHandlers } from './ipc/winboxHandlers'
 
 function createWindow() {
   // Create the browser window.
@@ -53,6 +54,7 @@ app.whenReady().then(() => {
     registerEquipmentHandlers() //inicializar CRUD de mikrotiks
     registerSecurityHandlers() //inicializar handler de segurança em relação as senhas
     registerConnectivityHandlers() //inicializar handler de check de conectividade
+    registerWinBoxHandlers() //chamada para inicializar o handler de abertura do winbox
   } catch (error) {
     console.error('Erro ao inicializar banco de dados:', error)
     app.quit()

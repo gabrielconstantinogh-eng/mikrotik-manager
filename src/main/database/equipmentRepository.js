@@ -120,3 +120,19 @@ export function deleteEquipment(id) {
 
   return result.changes > 0
 }
+
+export function getEquipmentCredentials(id) {
+  const db = getDatabase()
+
+  return db.prepare(`
+    SELECT
+      id,
+      name,
+      host,
+      port,
+      username,
+      password_encrypted
+    FROM equipments
+    WHERE id = ?
+  `).get(id)
+}

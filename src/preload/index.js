@@ -22,9 +22,24 @@ const api = {
   connectivity: {
     check: (data) =>
       ipcRenderer.invoke('connectivity:check', data),
-  
+
     checkAll: () =>
       ipcRenderer.invoke('connectivity:check-all')
+  },
+
+  winbox: {
+    open: (equipmentId) =>
+      ipcRenderer.invoke('winbox:open', equipmentId),
+
+    onClosed: (callback) => {
+      const listener = (_event, data) => callback(data)
+
+      ipcRenderer.on('winbox:closed', listener)
+
+      return () => {
+        ipcRenderer.removeListener('winbox:closed', listener)
+      }
+    }
   }
 }
 
