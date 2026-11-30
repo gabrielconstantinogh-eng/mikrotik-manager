@@ -3,9 +3,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
-import { initializeDatabase } from './database/connection'
 import { registerEquipmentHandlers } from './ipc/equipmentHandlers'
-import { registerSecurityHandlers } from './ipc/securityHandlers'
 import { registerConnectivityHandlers } from './ipc/connectivityHandlers'
 import { registerWinBoxHandlers } from './ipc/winboxHandlers'
 import { registerAuthHandlers } from './ipc/authHandlers'
@@ -51,9 +49,7 @@ app.whenReady().then(() => {
 
   //handlers
   try {
-    initializeDatabase() //inicializar database ao abrir aplicação
-    registerEquipmentHandlers() //inicializar CRUD de mikrotiks
-    registerSecurityHandlers() //inicializar handler de segurança em relação as senhas
+    registerEquipmentHandlers() //inicializar CRUD de mikrotik
     registerConnectivityHandlers() //inicializar handler de check de conectividade
     registerWinBoxHandlers() //chamada para inicializar o handler de abertura do winbox
     registerAuthHandlers()

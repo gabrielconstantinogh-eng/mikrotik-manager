@@ -12,10 +12,6 @@ const api = {
     delete: (id) => ipcRenderer.invoke('equipment:delete', id)
   },
 
-  security: {
-    getStatus: () => ipcRenderer.invoke('security:status')
-  },
-
   connectivity: {
     check: (data) => ipcRenderer.invoke('connectivity:check', data),
 

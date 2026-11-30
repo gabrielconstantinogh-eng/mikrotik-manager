@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron'
 
 import { checkEquipmentConnectivity } from '../services/connectivityService'
-import { listEquipments } from '../database/equipmentRepository'
+import { authenticatedApiRequest } from '../services/authenticatedApiClient'
 
 const MAX_CONCURRENT_CHECKS = 10
 
@@ -21,7 +21,10 @@ async function runWithConcurrency(items, limit, task) {
     }
   }
 
-  const workers = Array.from({ length: Math.min(limit, items.length) }, () => worker())
+  const workers = Array.from(
+    { length: Math.min(limit, items.length) },
+    () => worker()
+  )
 
   await Promise.all(workers)
 
@@ -38,34 +41,41 @@ export function registerConnectivityHandlers() {
   })
 
   ipcMain.handle('connectivity:check-all', async () => {
-    const equipments = listEquipments()
+    const equipments = await authenticatedApiRequest('/equipments')
 
-    return runWithConcurrency(equipments, MAX_CONCURRENT_CHECKS, async (equipment) => {
-      try {
-        const result = await checkEquipmentConnectivity(equipment.host, equipment.port)
+    return runWithConcurrency(
+      equipments,
+      MAX_CONCURRENT_CHECKS,
+      async (equipment) => {
+        try {
+          const result = await checkEquipmentConnectivity(
+            equipment.host,
+            equipment.port
+          )
 
-        return {
-          id: equipment.id,
-          name: equipment.name,
-          ...result
-        }
-      } catch (error) {
-        return {
-          id: equipment.id,
-          name: equipment.name,
-          host: equipment.host,
-          checkedAt: new Date().toISOString(),
-          error: error.message,
-          ping: {
-            online: false,
-            latencyMs: null
-          },
-          winbox: {
-            port: equipment.port,
-            open: false
+          return {
+            id: equipment.id,
+            name: equipment.name,
+            ...result
+          }
+        } catch (error) {
+          return {
+            id: equipment.id,
+            name: equipment.name,
+            host: equipment.host,
+            checkedAt: new Date().toISOString(),
+            error: error.message,
+            ping: {
+              online: false,
+              latencyMs: null
+            },
+            winbox: {
+              port: equipment.port,
+              open: false
+            }
           }
         }
       }
-    })
+    )
   })
 }
