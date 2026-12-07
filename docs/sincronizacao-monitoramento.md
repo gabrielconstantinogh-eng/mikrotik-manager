@@ -40,3 +40,19 @@ benchmark de carga com múltiplos equipamentos e usuários, considerando
 as consultas de leitura a cada 5 s. Não há comprovação de capacidade
 de produção para 100 equipamentos. A integração segue em modo de
 desenvolvimento, sem exigência de build nesta etapa.
+
+## Validação visual complementar — 07/12/2026
+
+Com o journal da VPS e o Electron lado a lado, o desenvolvedor efetuou
+novo reboot pelo WinBox e observou atraso visual de aproximadamente 1 s
+na atualização do estado offline e dos valores de hardware em relação
+aos logs. No backend, offline às 22:42:28.211 UTC, recursos coletados às
+22:42:48.032 UTC e online às 22:42:48.316 UTC. A WAN e o WireGuard
+retomaram as coletas às 22:43:01.377 e 22:43:04.431 UTC, respectivamente.
+A suíte da API repetida nesta revisão apresentou 279 aprovações, zero
+falhas e um teste ignorado em 5,99 s.
+
+O atraso de cerca de 1 s é uma estimativa visual do desenvolvedor, não
+uma medição instrumentada ou garantia. O polling continua em 5 s após
+cada resposta nas telas alteradas. Não houve mudança de código nesta
+revisão documental. O benchmark sob carga permanece pendente.
