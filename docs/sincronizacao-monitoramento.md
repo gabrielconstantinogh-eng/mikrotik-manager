@@ -15,6 +15,28 @@ Polling programado após a resposta, mantendo proteção contra sobreposição n
 
 A revisão complementar da API antecipa recursos após recuperação offline/online. O uptime exibido é o último valor observado; não é zerado artificialmente. Ainda pode haver uma janela entre recuperação e nova coleta.
 
-## Homologação pendente
+## Roteiro original de homologação
 
 Executar npm run dev no Linux Mint, verificar Dashboard e monitoramento e repetir reboot controlado. Comparar horários do backend, atualização visual de estado e nova amostra de recursos. Confirmar navegação, ausência de erros e funcionamento dos demais módulos. Não executar build nesta etapa. Nenhum teste visual foi executado pelo assistente.
+
+## Homologação no Linux Mint — 07/12/2026
+
+O desenvolvedor confirmou que a interface atualizou como esperado após
+o segundo reboot controlado, utilizando a revisão c9c729c do Desktop
+e cd754bf da API. O backend registrou a transição online -> offline
+às 22:33:07.750 UTC e offline -> online às 22:33:32.197 UTC.
+A nova coleta de recursos foi concluída às 22:33:33.957 UTC,
+1,760 s após a recuperação, contra 18,387 s no ensaio anterior.
+A redução observada no intervalo backend foi de 90,4%.
+
+A suíte da API reportou 280 testes, 279 aprovados, zero falhas e um
+ignorado (integração PostgreSQL descartável). Os tempos acima medem
+logs do backend, não a latência visual do Electron. A confirmação da
+interface foi qualitativa, pelo desenvolvedor, sem cronometração nem
+teste automatizado de UI pelo assistente.
+
+A funcionalidade está aprovada no laboratório. Permanece pendente o
+benchmark de carga com múltiplos equipamentos e usuários, considerando
+as consultas de leitura a cada 5 s. Não há comprovação de capacidade
+de produção para 100 equipamentos. A integração segue em modo de
+desenvolvimento, sem exigência de build nesta etapa.
