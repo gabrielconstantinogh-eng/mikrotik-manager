@@ -2,11 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 
 import MainLayout from './layouts/MainLayout'
-import Dashboard from './pages/Dashboard'
-import Equipamentos from './pages/Equipamentos'
-import PlaceholderPage from './pages/PlaceholderPage'
-import Conexoes from './pages/Conexoes'
-import Login from './pages/Login'
+import Dashboard from './features/dashboard/pages/Dashboard.jsx'
+import Equipamentos from './features/equipments/pages/Equipamentos.jsx'
+import PlaceholderPage from './shared/pages/PlaceholderPage.jsx'
+import Conexoes from './features/connectivity/pages/Conexoes.jsx'
+import Monitoramento from './features/monitoring/pages/Monitoramento.jsx'
+import MonitoramentoDetalhes from './features/monitoring/pages/MonitoramentoDetalhes.jsx'
+import CentralIncidentes from './features/monitoring/incidents/CentralIncidentes.jsx'
+import Login from './features/auth/pages/Login.jsx'
 
 // eslint-disable-next-line react/prop-types
 function LoadingScreen({ error, onRetry }) {
@@ -102,15 +105,14 @@ function App() {
 
           <Route path="conexoes" element={<Conexoes />} />
 
+          <Route path="monitoramento/incidentes" element={<CentralIncidentes />} />
+
+          <Route path="monitoramento" element={<Monitoramento />} />
+
           <Route
-            path="monitoramento"
-            element={
-              <PlaceholderPage
-                title="Monitoramento"
-                description="Acompanhe a disponibilidade da sua infraestrutura."
-              />
-            }
-          />
+  path="monitoramento/:id"
+  element={<MonitoramentoDetalhes />}
+/>
 
           <Route
             path="configuracoes"

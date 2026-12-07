@@ -3,10 +3,11 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
-import { registerEquipmentHandlers } from './ipc/equipmentHandlers'
-import { registerConnectivityHandlers } from './ipc/connectivityHandlers'
-import { registerWinBoxHandlers } from './ipc/winboxHandlers'
-import { registerAuthHandlers } from './ipc/authHandlers'
+import { registerEquipmentHandlers } from './modules/equipments/equipmentHandlers.js'
+import { registerConnectivityHandlers } from './modules/connectivity/connectivityHandlers.js'
+import { registerWinBoxHandlers } from './modules/winbox/winboxHandlers.js'
+import { registerAuthHandlers } from './modules/auth/authHandlers.js'
+import { registerMonitoringHandlers } from './modules/monitoring/monitoringHandlers.js'
 
 function createWindow() {
   // Create the browser window.
@@ -53,8 +54,9 @@ app.whenReady().then(() => {
     registerConnectivityHandlers() //inicializar handler de check de conectividade
     registerWinBoxHandlers() //chamada para inicializar o handler de abertura do winbox
     registerAuthHandlers()
+    registerMonitoringHandlers()
   } catch (error) {
-    console.error('Erro ao inicializar banco de dados:', error)
+    console.error('Erro ao inicializar a aplicação:', error)
     app.quit()
     return
   }

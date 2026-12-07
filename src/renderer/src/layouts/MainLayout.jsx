@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import { Outlet } from 'react-router-dom'
-import Sidebar from '../components/Sidebar'
+import Sidebar from './Sidebar.jsx'
 
 function MainLayout({ onLogout }) {
   return (

@@ -2,6 +2,32 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
 const api = {
+
+  monitoring: {
+    getSettings: (id) => ipcRenderer.invoke('monitoring:settings', id),
+    updateSettings: (id, data) => ipcRenderer.invoke('monitoring:update-settings', id, data),
+    updateInterface: (id, data) => ipcRenderer.invoke('monitoring:update-interface', id, data),
+
+    getEvents: (options) => ipcRenderer.invoke('monitoring:events', options),
+
+    getHistory: (id, options) => ipcRenderer.invoke('monitoring:history', id, options),
+
+    getOverview: (options) =>
+      ipcRenderer.invoke('monitoring:overview', options),
+  
+    getEquipment: (id) =>
+      ipcRenderer.invoke('monitoring:equipment', id),
+  
+    getInterfaces: (id, options) =>
+      ipcRenderer.invoke('monitoring:interfaces', id, options),
+
+    getLinks: (id, options) =>
+      ipcRenderer.invoke('monitoring:links', id, options),
+
+    getWireGuard: (id, options) =>
+      ipcRenderer.invoke('monitoring:wireguard', id, options),
+  },
+
   equipment: {
     list: () => ipcRenderer.invoke('equipment:list'),
 
