@@ -8,6 +8,7 @@ import { registerConnectivityHandlers } from './modules/connectivity/connectivit
 import { registerWinBoxHandlers } from './modules/winbox/winboxHandlers.js'
 import { registerAuthHandlers } from './modules/auth/authHandlers.js'
 import { registerMonitoringHandlers } from './modules/monitoring/monitoringHandlers.js'
+import { registerVpsHandlers } from './modules/vps/vpsHandlers.js'
 
 function createWindow() {
   // Create the browser window.
@@ -55,6 +56,7 @@ app.whenReady().then(() => {
     registerWinBoxHandlers() //chamada para inicializar o handler de abertura do winbox
     registerAuthHandlers()
     registerMonitoringHandlers()
+    registerVpsHandlers()
   } catch (error) {
     console.error('Erro ao inicializar a aplicação:', error)
     app.quit()

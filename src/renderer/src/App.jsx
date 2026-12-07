@@ -10,6 +10,7 @@ import Monitoramento from './features/monitoring/pages/Monitoramento.jsx'
 import MonitoramentoDetalhes from './features/monitoring/pages/MonitoramentoDetalhes.jsx'
 import CentralIncidentes from './features/monitoring/incidents/CentralIncidentes.jsx'
 import Login from './features/auth/pages/Login.jsx'
+import MinhaVps from './features/vps/pages/MinhaVps.jsx'
 
 // eslint-disable-next-line react/prop-types
 function LoadingScreen({ error, onRetry }) {
@@ -104,6 +105,8 @@ function App() {
           <Route path="equipamentos" element={<Equipamentos />} />
 
           <Route path="conexoes" element={<Conexoes />} />
+
+          <Route path="vps" element={<MinhaVps />} />
 
           <Route path="monitoramento/incidentes" element={<CentralIncidentes />} />
 

@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
 const api = {
+  vps: {
+    getStatus: () => ipcRenderer.invoke('vps:status')
+  },
 
   monitoring: {
     getSettings: (id) => ipcRenderer.invoke('monitoring:settings', id),
