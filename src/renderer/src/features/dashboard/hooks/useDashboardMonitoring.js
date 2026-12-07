@@ -4,7 +4,8 @@ import { monitoringService } from '../../monitoring/shared/services/monitoringSe
 import { validOverview, validEvents } from '../utils/dashboardMonitoring.js'
 
 export const DASHBOARD_PAGE_SIZE = 100
-const REFRESH_INTERVAL = 30000
+const STATUS_REFRESH_INTERVAL = 5000
+const EVENT_REFRESH_INTERVAL = 30000
 const readOverview = async (offset) => {
   const data = await monitoringService.getOverview({ limit: DASHBOARD_PAGE_SIZE, offset })
   if (!validOverview(data)) throw new Error('Resposta inválida')
@@ -16,7 +17,7 @@ const readEvents = async (status) => {
   return data
 }
 
-function useQuery(read, key) {
+function useQuery(read, key, interval) {
   const refreshRef = useRef(null)
   const [state, setState] = useState({ key, data: null, error: false, refreshing: true })
   useEffect(() => {
@@ -36,7 +37,7 @@ function useQuery(read, key) {
         if (active) setState((old) => ({ ...old, error: true, refreshing: false }))
       } finally {
         running = false
-        if (active) timer = setTimeout(load, REFRESH_INTERVAL)
+        if (active) timer = setTimeout(load, interval)
       }
     }
     refreshRef.current = load
@@ -46,7 +47,7 @@ function useQuery(read, key) {
       clearTimeout(timer)
       refreshRef.current = null
     }
-  }, [read, key])
+  }, [read, key, interval])
   const refresh = useCallback(() => refreshRef.current?.(), [])
   const current = state.key === key
   const error = current && state.error
@@ -55,9 +56,9 @@ function useQuery(read, key) {
 }
 
 export function useDashboardMonitoring(offset = 0) {
-  const overview = useQuery(readOverview, offset)
-  const open = useQuery(readEvents, 'open')
-  const recent = useQuery(readEvents, 'all')
+  const overview = useQuery(readOverview, offset, STATUS_REFRESH_INTERVAL)
+  const open = useQuery(readEvents, 'open', EVENT_REFRESH_INTERVAL)
+  const recent = useQuery(readEvents, 'all', EVENT_REFRESH_INTERVAL)
   const refresh = () => {
     overview.refresh()
     open.refresh()

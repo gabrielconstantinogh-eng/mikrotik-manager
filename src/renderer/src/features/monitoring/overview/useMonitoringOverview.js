@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { monitoringService } from '../shared/services/monitoringService.js'
 
-const REFRESH_INTERVAL = 30000
+// Consulta o último estado persistido; não dispara coleta no RouterOS.
+const REFRESH_INTERVAL = 5000
 
 export function useMonitoringOverview(offset = 0, limit = 50) {
   const refreshRef = useRef(null)
