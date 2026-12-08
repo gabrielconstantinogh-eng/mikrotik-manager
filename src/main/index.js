@@ -1,5 +1,6 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
+import { pathToFileURL } from 'node:url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
@@ -9,6 +10,7 @@ import { registerWinBoxHandlers } from './modules/winbox/winboxHandlers.js'
 import { registerAuthHandlers } from './modules/auth/authHandlers.js'
 import { registerMonitoringHandlers } from './modules/monitoring/monitoringHandlers.js'
 import { registerVpsHandlers } from './modules/vps/vpsHandlers.js'
+import { registerTerminalHandlers, registerTerminalWindow, revokeAllTerminalAccess } from './modules/terminal/terminalHandlers.js'
 
 function createWindow() {
   // Create the browser window.
@@ -32,6 +34,11 @@ function createWindow() {
     shell.openExternal(details.url)
     return { action: 'deny' }
   })
+
+  const rendererUrl = is.dev && process.env.ELECTRON_RENDERER_URL
+    ? process.env.ELECTRON_RENDERER_URL
+    : pathToFileURL(join(__dirname, '../renderer/index.html')).href
+  registerTerminalWindow(mainWindow.webContents, rendererUrl)
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
@@ -57,6 +64,7 @@ app.whenReady().then(() => {
     registerAuthHandlers()
     registerMonitoringHandlers()
     registerVpsHandlers()
+    registerTerminalHandlers()
   } catch (error) {
     console.error('Erro ao inicializar a aplicação:', error)
     app.quit()
@@ -85,6 +93,8 @@ app.whenReady().then(() => {
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.
+app.on('before-quit', revokeAllTerminalAccess)
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()

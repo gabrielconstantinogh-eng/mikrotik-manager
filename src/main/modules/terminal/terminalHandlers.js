@@ -1,0 +1,88 @@
+import { ipcMain } from 'electron'
+import { createTerminalSessionManager, validateId, validateSize } from './terminalSessionManager.mjs'
+
+const manager = createTerminalSessionManager()
+const windows = new Map()
+
+function withoutHash(url) {
+  try { const parsed = new URL(url); parsed.hash = ''; return parsed.href } catch { return null }
+}
+
+function trusted(event) {
+  const owner = event.sender
+  const state = windows.get(owner.id)
+  const frame = event.senderFrame
+  if (!state || owner.isDestroyed() || !frame || frame.parent !== null ||
+      withoutHash(frame.url) !== state.url) {
+    throw new Error('Origem do terminal não autorizada.')
+  }
+  return state
+}
+
+function authorized(event) {
+  const state = trusted(event)
+  if (!state.allowed) throw new Error('Entre na aplicação antes de abrir um terminal.')
+  return state
+}
+
+function revoke(owner, state) {
+  state.allowed = false
+  state.epoch++
+  manager.closeOwner(owner)
+}
+
+export function registerTerminalWindow(owner, url) {
+  const state = { url: withoutHash(url), owner, allowed: false, epoch: 0 }
+  windows.set(owner.id, state)
+  owner.on('did-start-navigation', (event, _url, isInPlace, isMainFrame) => {
+    // Electron atual envia detalhes no evento; aceita a assinatura legada.
+    if ((event.isMainFrame ?? isMainFrame) && !(event.isSameDocument ?? isInPlace)) revoke(owner, state)
+  })
+  owner.on('render-process-gone', () => revoke(owner, state))
+  owner.once('destroyed', () => {
+    revoke(owner, state)
+    windows.delete(owner.id)
+  })
+}
+
+export function terminalAuthorization(event) {
+  let state
+  try { state = trusted(event) } catch { return () => {} }
+  const epoch = state.epoch
+  return user => {
+    if (state.epoch !== epoch || state.owner.isDestroyed()) return
+    if (!user) revoke(state.owner, state)
+    else state.allowed = true
+  }
+}
+
+export function revokeAllTerminalAccess() {
+  for (const state of windows.values()) revoke(state.owner, state)
+  manager.closeAll()
+}
+
+export function registerTerminalHandlers() {
+  ipcMain.handle('terminal:create', async (event, options) => {
+    const state = authorized(event)
+    const { id, cols, rows } = options || {}
+    validateId(id)
+    validateSize(cols, rows)
+    const epoch = state.epoch
+    let spawn
+    try {
+      const module = await import('node-pty')
+      spawn = module.spawn ?? module.default?.spawn
+      if (typeof spawn !== 'function') throw new Error('Módulo incompatível.')
+    } catch {
+      throw new Error('Node-PTY indisponível. Verifique a instalação e a recompilação para Electron.')
+    }
+    if (authorized(event) !== state || state.epoch !== epoch) throw new Error('Sessão encerrada.')
+    return manager.create(event.sender, { id, cols, rows }, spawn)
+  })
+  for (const method of ['write', 'resize', 'ack', 'close']) {
+    ipcMain.handle('terminal:' + method, (event, ...args) => {
+      authorized(event)
+      manager[method](event.sender, ...args)
+    })
+  }
+}

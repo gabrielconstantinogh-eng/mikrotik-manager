@@ -1,7 +1,23 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
+function subscribe(channel, callback) {
+  const listener = (_event, payload) => callback(payload)
+  ipcRenderer.on(channel, listener)
+  return () => ipcRenderer.removeListener(channel, listener)
+}
+
 const api = {
+  terminal: {
+    create: (options) => ipcRenderer.invoke('terminal:create', options),
+    write: (id, data) => ipcRenderer.invoke('terminal:write', id, data),
+    resize: (id, cols, rows) => ipcRenderer.invoke('terminal:resize', id, cols, rows),
+    ack: (id, length) => ipcRenderer.invoke('terminal:ack', id, length),
+    close: (id) => ipcRenderer.invoke('terminal:close', id),
+    onData: (callback) => subscribe('terminal:data', callback),
+    onExit: (callback) => subscribe('terminal:exit', callback)
+  },
+
   vps: {
     getStatus: () => ipcRenderer.invoke('vps:status')
   },
