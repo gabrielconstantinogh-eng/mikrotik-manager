@@ -131,3 +131,42 @@ equipamento autorizado e SSH habilitado: selecionar, conferir chave,
 autenticar, /system resource print, navegar e retornar, /quit,
 porta indisponível e logout. Windows/macOS e OpenSSH real ainda
 não homologados nesta etapa. Sem ativar SSH automaticamente no router.
+
+## Etapa 5 — MKM CLI
+
+SSH validado funcionalmente pelo desenvolvedor no RouterOS 7.22.2,
+após habilitar o serviço no equipamento de laboratório. A saída dos
+21 testes anteriores ainda não foi fornecida.
+
+A MKM CLI é uma aba lógica no Renderer autenticado, não um shell ou
+PTY. Um botão MKM CLI abre ou seleciona a única aba desse tipo por
+janela, ocupando uma das seis vagas. Interface textual monoespaçada,
+histórico em memória (100 comandos), Tab para completar comandos,
+Ctrl+L/clear, exit, máximo de 256 caracteres por comando e 100 mil
+caracteres de saída; nenhuma persistência após logout/reload.
+Um comando por vez, sem eval, execução de shell ou IPC arbitrário.
+Aceita prefixo mkm opcional. Consultas usam APIs já expostas pelo
+preload, sem novos endpoints ou dependências. A autorização continua
+nos serviços existentes. Não é uma nova fronteira de segurança.
+
+Comandos: help, devices [página], status, info ID, ping ID, trace ID,
+tcp ID PORTA, ssh ID [PORTA], winbox ID, links ID [página],
+wireguard ID [página], incidents [open|resolved|all] [página],
+vps, clear, exit. Páginas de 50 itens, padrão primeira; incidents
+padrão open. Consultas preservam valores desconhecidos/desatualizados
+e não declaram caminho WAN verificado. Não disparam coleta RouterOS.
+info não inventa identidade ou versão que não constam na API.
+ping/trace/tcp/ssh abrem as abas existentes; SSH mantém autenticação
+interativa e verificação de host. Fechar a CLI impede abertura de nova
+aba a partir de resposta tardia; requisições já enviadas não são
+canceladas. WinBox reutiliza o lançador existente (caminho local fixo,
+senha em argv no processo principal, não retornada à CLI; risco de
+visibilidade local e auditoria ainda pendentes). Não afirma login
+bem-sucedido e não controla encerramento de janela WinBox externa.
+
+Validação: node --test tests/terminal/*.test.mjs (29 esperados),
+npm run dev. Testar help/devices/status/info/links/wireguard/incidents/vps,
+ping/trace/tcp/ssh e winbox com equipamento autorizado, navegação,
+histórico, clear, exit, limite de abas e logout. Não há nova dependência,
+alteração na API, VPS ou PostgreSQL. A interface e testes novos
+ainda precisam de homologação real.

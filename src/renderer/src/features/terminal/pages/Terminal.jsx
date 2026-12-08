@@ -6,6 +6,7 @@ import TerminalEmulator from '../components/TerminalEmulator.jsx'
 import TerminalTabs from '../components/TerminalTabs.jsx'
 import QuickDiagnostics from '../components/QuickDiagnostics.jsx'
 import SshConnectionPanel from '../components/SshConnectionPanel.jsx'
+import MkmConsole from '../components/MkmConsole.jsx'
 import { initialTerminalState, terminalReducer, tabLabel } from '../utils/terminalState.mjs'
 import { MAX_TERMINAL_TABS } from '../../../../../shared/terminalLimits.mjs'
 
@@ -23,6 +24,18 @@ export default function Terminal({ visible }) {
   const runDiagnostic = (diagnostic, name) => dispatch({ type: 'add', id: crypto.randomUUID(), diagnostic, name })
   const connectSsh = (ssh, name) => dispatch({ type: 'add', id: crypto.randomUUID(), ssh, name })
 
+  function openMkm() {
+    const existing = state.tabs.find(tab => tab.mkm)
+    if (existing) dispatch({ type: 'activate', id: existing.id })
+    else dispatch({ type: 'add', id: crypto.randomUUID(), mkm: true, name: 'MKM CLI' })
+  }
+
+  function launchFromMkm(request) {
+    if (state.tabs.length >= MAX_TERMINAL_TABS) throw new Error('Limite de abas atingido. Encerre uma aba.')
+    if (request.ssh) connectSsh(request.ssh, request.name)
+    else runDiagnostic(request.diagnostic, request.name)
+  }
+
   function closeAll() {
     dispatch({ type: 'closeAll' })
     setConfirmClose(false)
@@ -39,6 +52,8 @@ export default function Terminal({ visible }) {
               title="Nova sessão local" className="flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-500 disabled:opacity-40">
               <Plus size={16} /> Nova sessão
             </button>
+            <button type="button" onClick={openMkm} disabled={state.tabs.length >= MAX_TERMINAL_TABS && !state.tabs.some(tab => tab.mkm)}
+              title="Abrir MKM CLI" className={actionClass}><TerminalIcon size={15} /> MKM CLI</button>
             <button type="button" title="Limpar saída do terminal" aria-label="Limpar saída do terminal" disabled={!active}
               onClick={() => dispatch({ type: 'clear', id: active.id })} className={actionClass}><Eraser size={16} /></button>
             <button type="button" title={maximize ? 'Restaurar tamanho' : 'Maximizar terminal'} aria-label={maximize ? 'Restaurar tamanho' : 'Maximizar terminal'}
@@ -62,8 +77,10 @@ export default function Terminal({ visible }) {
         <div className="relative min-h-0 flex-1 p-3">
           {state.tabs.map(tab => (
             <div key={tab.id} hidden={tab.id !== state.activeId} className="h-full min-h-0 min-w-0">
-              <TerminalEmulator visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion} diagnostic={tab.diagnostic} ssh={tab.ssh}
-                onStatus={status => dispatch({ type: 'status', id: tab.id, status })} />
+              {tab.mkm ? <MkmConsole visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion}
+                onLaunch={launchFromMkm} onClose={() => dispatch({ type: 'close', id: tab.id })} /> :
+                <TerminalEmulator visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion} diagnostic={tab.diagnostic} ssh={tab.ssh}
+                  onStatus={status => dispatch({ type: 'status', id: tab.id, status })} />}
             </div>
           ))}
           {!active && (
@@ -79,7 +96,7 @@ export default function Terminal({ visible }) {
             <span className={live ? 'h-2 w-2 rounded-full bg-emerald-500' : 'h-2 w-2 rounded-full bg-slate-500'} />
             {live} {live === 1 ? 'sessão em execução' : 'sessões em execução'} · {state.tabs.length}/{MAX_TERMINAL_TABS} abas
           </span>
-          <span>{active ? tabLabel(active) + ' · ' + (active.ssh && active.status.state === 'active' ? 'Cliente SSH ativo' : labels[active.status.state]) + ' · ' : ''}{active?.ssh ? 'SSH remoto' : active?.diagnostic ? 'Diagnóstico local' : 'Local'} · UTF-8</span>
+          <span>{active ? tabLabel(active) + ' · ' + (active.ssh && active.status.state === 'active' ? 'Cliente SSH ativo' : labels[active.status.state]) + ' · ' : ''}{active?.mkm ? 'MKM CLI' : active?.ssh ? 'SSH remoto' : active?.diagnostic ? 'Diagnóstico local' : 'Local'} · UTF-8</span>
         </div>
       </section>
     </>

@@ -1,0 +1,64 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {parseCommand,executeMkm,cell} from '../../src/renderer/src/features/terminal/utils/mkmCommands.mjs'
+import {initialTerminalState,terminalReducer} from '../../src/renderer/src/features/terminal/utils/terminalState.mjs'
+
+const equipment={id:'12',name:'Lab',host:'10.10.0.2',username:'admin',port:8291,password:'secret'}
+const api={equipment:{list:async()=>[equipment]}}
+const listing={as_of:'2026-12-08T00:00:00Z',pagination:{has_more:false},items:[]}
+
+test('MKM aceita vocabulário fechado e prefixo opcional',()=>{
+  assert.deepEqual(parseCommand('mkm INFO 12'),{name:'info',args:['12']})
+  assert.equal(parseCommand(' '),null)
+  for(const input of ['bash','help extra','ssh','mkm help\nexit','eval 1','devices;id'])assert.throws(()=>parseCommand(input))
+})
+test('IDs, portas e paginação inválidos são recusados antes de consultar',async()=>{
+  for(const input of ['info 12;id','ssh 12 0','tcp 12 65536','winbox ../credentials','devices 202','links 12 -1','incidents invalid','ping 9223372036854775808'])await assert.rejects(executeMkm(input,{}))
+})
+test('Diagnósticos e SSH reutilizam cadastro sem retornar senha',async()=>{
+  const ping=await executeMkm('ping 12',api)
+  assert.deepEqual(ping.request.diagnostic,{kind:'ping',host:'10.10.0.2'})
+  assert.equal((await executeMkm('trace 12',api)).request.diagnostic.kind,'trace')
+  assert.equal((await executeMkm('tcp 12 8291',api)).request.diagnostic.port,8291)
+  const ssh=await executeMkm('ssh 12',api)
+  assert.deepEqual(ssh.request.ssh,{equipmentId:'12',expectedHost:'10.10.0.2',expectedUsername:'admin',port:22})
+  assert.ok(!JSON.stringify(ssh).includes('secret'))
+  await assert.rejects(executeMkm('ping 13',api),/não encontrado/)
+})
+test('Resumo e paginação usam os contratos existentes',async()=>{
+  const calls=[]
+  const mock={monitoring:{getOverview:async opts=>{calls.push(opts);return {...listing,summary:{total:1,online:1},items:[{equipment_id:'12',name:'Lab',host:'10.10.0.2',status:'online'}]}}}}
+  assert.match((await executeMkm('devices 2',mock)).text,/Lab/)
+  assert.match((await executeMkm('status',mock)).text,/online: 1/)
+  assert.deepEqual(calls,[{limit:50,offset:50},{limit:1,offset:0}])
+})
+test('Informações respeitam dados obsoletos e caminho WAN não verificado',async()=>{
+  const mock={monitoring:{getEquipment:async()=>({name:'Lab',resources:[{metric_type:'cpu_load',value:99,fresh:false}]}),getLinks:async()=>({...listing,items:[{name:'wan1',fresh:true,operational_status:'up',internet_status:'online',path_verified:false}]})}}
+  const info=(await executeMkm('info 12',mock)).text
+  assert.match(info,/indisponível/);assert.doesNotMatch(info,/99/)
+  const links=(await executeMkm('links 12',mock)).text
+  assert.match(links,/unknown/);assert.match(links,/não verificado/)
+})
+test('Peers, incidentes, VPS e WinBox usam interfaces explícitas',async()=>{
+  const calls=[]
+  const mock={monitoring:{getWireGuard:async(id,opts)=>{calls.push([id,opts]);return listing},getEvents:async opts=>{calls.push(opts);return listing}},vps:{getStatus:async()=>({sampledAt:'agora',cpu:{usagePercent:12},database:{sizeBytes:1048576}})},winbox:{open:async id=>{calls.push(id);return {success:true}}}}
+  await executeMkm('wireguard 12 2',mock)
+  await executeMkm('incidents resolved 2',mock)
+  assert.match((await executeMkm('vps',mock)).text,/1 MiB/)
+  assert.match((await executeMkm('winbox 12',mock)).text,/WinBox iniciado/)
+  assert.deepEqual(calls,[['12',{limit:50,offset:50}],{limit:50,offset:50,status:'resolved'},'12'])
+})
+test('Fechar console durante consulta impede solicitar nova sessão',async()=>{
+  let alive=true
+  const result=await executeMkm('ssh 12',{equipment:{list:async()=>{alive=false;return [equipment]}}},{isAlive:()=>alive})
+  assert.equal(result.action,undefined)
+  assert.deepEqual(await executeMkm('exit',{}),{action:'exit'})
+  assert.deepEqual(await executeMkm('clear',{}),{action:'clear'})
+  assert.equal(cell('x\u001b[31m\u202ey'),'x [31m y')
+})
+test('Uma única aba MKM ativa ocupa vaga e não cria PTY',()=>{
+  const first=terminalReducer(initialTerminalState(),{type:'add',id:'a',mkm:true,name:'MKM CLI'})
+  assert.equal(first.tabs[0].status.state,'active')
+  assert.equal(first.tabs[0].mkm,true)
+  assert.equal(terminalReducer(first,{type:'add',id:'b',mkm:true}),first)
+})
