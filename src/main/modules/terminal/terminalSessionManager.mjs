@@ -103,7 +103,7 @@ export function createTerminalSessionManager({ resolve = resolveShell } = {}) {
     },
     closeOwner(owner) {
       for (const session of sessions.values()) {
-        if (session.owner.id === owner.id) finish(session, true)
+        if (session.owner === owner) finish(session, true)
       }
     },
     closeAll() {

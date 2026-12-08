@@ -33,7 +33,8 @@ function revoke(owner, state) {
 
 export function registerTerminalWindow(owner, url) {
   const state = { url: withoutHash(url), owner, allowed: false, epoch: 0 }
-  windows.set(owner.id, state)
+  const ownerId = owner.id
+  windows.set(ownerId, state)
   owner.on('did-start-navigation', (event, _url, isInPlace, isMainFrame) => {
     // Electron atual envia detalhes no evento; aceita a assinatura legada.
     if ((event.isMainFrame ?? isMainFrame) && !(event.isSameDocument ?? isInPlace)) revoke(owner, state)
@@ -41,7 +42,7 @@ export function registerTerminalWindow(owner, url) {
   owner.on('render-process-gone', () => revoke(owner, state))
   owner.once('destroyed', () => {
     revoke(owner, state)
-    windows.delete(owner.id)
+    windows.delete(ownerId)
   })
 }
 
