@@ -2,7 +2,7 @@
 
 Aplicação desktop para gerenciamento e monitoramento centralizado de equipamentos MikroTik. Desenvolvida com Electron e React, integra a operação dos técnicos a uma API REST autenticada, hospedada em uma VPS Ubuntu com PostgreSQL.
 
-**Marco de desenvolvimento (08/12/2026):** Terminal híbrido v1 — cinco etapas implementadas, validação funcional no Linux Mint e consolidação na branch `feature/integrated-terminal`. A suíte final ainda deve ser executada. Não corresponde a lançamento comercial ou homologação multiplataforma.
+**Marco de desenvolvimento (08/12/2026):** Terminal híbrido v1 — cinco etapas implementadas, validação funcional no Linux Mint e consolidação na branch `feature/integrated-terminal`. Suíte consolidada homologada: 40/40 testes aprovados. Não corresponde a lançamento comercial ou homologação multiplataforma.
 
 ## Visão geral
 
@@ -151,8 +151,8 @@ As requisições autenticadas passam pelo Main Process; o renderer utiliza méto
 - Main Process e preload compilados no `npm run dev`, renderer iniciado e checklist de regressão confirmado pelo desenvolvedor em 07/12/2026.
 - Os gráficos e os incidentes foram observados com dados reais do equipamento de laboratório. O desenvolvedor também relatou registro de incidente após reboot.
 
-- Terminal: 15/15 testes automatizados confirmados na etapa de diagnósticos; SSH real e consultas principais MKM validados pelo desenvolvedor. Após correções, VPS e incidentes por equipamento funcionaram. A revisão de handshake aceita o BIGINT textual retornado pela API; ainda requer validação no Electron.
-- Suíte consolidada: `npm test` executa os testes de Terminal (33 esperados) e Minha VPS (7 esperados), total 40. O resultado final não foi fornecido e não deve ser registrado como aprovado antecipadamente.
+- Terminal: 15/15 testes automatizados confirmados na etapa de diagnósticos; SSH real e consultas principais MKM validados pelo desenvolvedor. Após correções, VPS e incidentes por equipamento funcionaram. A revisão de handshake aceita o BIGINT textual retornado pela API e foi confirmada no Electron: peer ativo, idade 1min 2s.
+- Suíte consolidada: `npm test` na revisão `7ce6422`: 40/40 aprovados (33 Terminal + 7 VPS), zero falhas, cancelamentos ou skips, 1773,719731 ms. Main e preload compilaram no modo dev e a CLI foi aberta. Aviso não fatal MODULE_TYPELESS_PACKAGE_JSON registrado; não foi alterado o tipo de módulos do projeto.
 
 Os testes puros não substituem validação da UI, empacotamento, segurança ou execução nativa em Windows/macOS. Mantemos `npm run dev` até o MVP; build de distribuição será homologado posteriormente.
 
@@ -173,4 +173,4 @@ Repositório do backend: [mikrotik-manager-api](https://github.com/gabrielconsta
 
 ## Próximas fases
 
-Concluir a suíte final, retomar as demais páginas do Desktop rumo ao MVP interno e, posteriormente, homologar Windows, empacotamento, segurança, auditoria SSH, isolamento WAN, armazenamento anual e distribuição. A main do Desktop permanece preservada até decisão explícita de integração do MVP.
+Retomar as demais páginas do Desktop rumo ao MVP interno e, posteriormente, homologar Windows, empacotamento, segurança, auditoria SSH, isolamento WAN, armazenamento anual e distribuição. A main do Desktop permanece preservada até decisão explícita de integração do MVP.

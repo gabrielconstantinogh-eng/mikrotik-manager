@@ -110,8 +110,8 @@ preservada até MVP.
 
 ## 8. Resultado e pendências
 
-Cinco etapas implementadas e validação funcional principal concluída
-no Linux Mint. Suíte final e handshake ainda pendentes de confirmação.
+Cinco etapas implementadas e validação funcional concluída
+no Linux Mint. Suíte final e handshake confirmados na seção 9.
 Windows/macOS, empacotamento, auditoria SSH, autenticação automática
 e exposição local de senha WinBox em argv seguem como pendências.
 Isolamento WAN e dimensionamento anual continuam pendências da API.
@@ -123,3 +123,38 @@ Fonte: código e histórico dos repositórios GitHub, logs e capturas
 fornecidos pelo desenvolvedor em 08/12/2026. Os dados são registros
 históricos; nenhuma execução SSH/VPS ou teste de interface independente
 foi realizada pelo assistente.
+
+## 9. Homologação final — 08/12/2026
+
+O desenvolvedor executou git pull --ff-only para 7ce6422 e
+npm test && npm run dev no Linux Mint.
+
+| Indicador | Resultado |
+|---|---:|
+| Testes | 40 |
+| Aprovados | 40 |
+| Falhas | 0 |
+| Cancelados | 0 |
+| Ignorados | 0 |
+| Duração | 1773,719731 ms |
+
+Main: 24 módulos transformados, 45,35 kB, 149 ms.
+Preload: 2 módulos, 3,34 kB, 80 ms. Servidor Vite e Electron
+iniciados. A consulta real wireguard 1 às 18:52:34.564 UTC
+retornou equipamento online, peer1 em wg-ubuntu, estado active
+e idade do handshake 1min 2s. A correção foi confirmada.
+
+O Node emitiu MODULE_TYPELESS_PACKAGE_JSON ao importar
+monitoringFormatters.js, detectando sintaxe ESM em arquivo .js
+sem tipo explícito no package.json. Aviso não fatal; não alterar
+globalmente type: module apenas para suprimi-lo. Registrar para
+revisão futura de módulos/empacotamento.
+
+Terminal híbrido funcionalmente homologado para o MVP interno
+no Linux Mint. Os sete testes VPS também passaram; a reabertura
+da página gráfica Minha VPS após esta última revisão não foi
+explicitamente confirmada neste log. Não houve teste de build de
+produção, homologação Windows/macOS ou auditoria integral.
+A branch main permanece preservada; nenhuma mudança na API,
+VPS ou PostgreSQL. Esta atualização registra evidência, sem mudar
+código executável.

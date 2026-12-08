@@ -56,4 +56,7 @@ antes do consumo, mantendo statusCode para o hook. Consulta CLI
 observada às 18:43:14 UTC: CPU 11,5%, RAM 512,23 MiB, disco 6,76 GiB,
 banco 32,29 MiB, seis serviços ativos. Não é teste de carga nem
 validação de erros de autorização na interface. Sete testes VPS
-integram npm test; resultado da suíte consolidada ainda pendente.
+integram npm test. Na revisão 7ce6422, os sete testes VPS passaram,
+assim como os 33 do Terminal (40/40, sem falhas). A abertura da
+página gráfica Minha VPS após a revisão final não foi explicitamente
+confirmada; não confundir a suíte pura com teste de interface.
