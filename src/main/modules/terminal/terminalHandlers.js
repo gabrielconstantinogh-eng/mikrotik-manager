@@ -1,4 +1,5 @@
 import { ipcMain } from 'electron'
+import { MAX_TERMINAL_TABS } from '../../../shared/terminalLimits.mjs'
 import { resolveDiagnostic } from './diagnosticResolver.mjs'
 import { prepareSshLaunch } from './sshResolver.mjs'
 import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClient.js'
@@ -31,11 +32,12 @@ function authorized(event) {
 function revoke(owner, state) {
   state.allowed = false
   state.epoch++
+  state.pending.clear()
   manager.closeOwner(owner)
 }
 
 export function registerTerminalWindow(owner, url) {
-  const state = { url: withoutHash(url), owner, allowed: false, epoch: 0 }
+  const state = { url: withoutHash(url), owner, allowed: false, epoch: 0, pending: new Map() }
   const ownerId = owner.id
   windows.set(ownerId, state)
   owner.on('did-start-navigation', (event, _url, isInPlace, isMainFrame) => {
@@ -72,25 +74,43 @@ export function registerTerminalHandlers() {
     validateId(id)
     validateSize(cols, rows)
     const epoch = state.epoch
-    if (diagnostic != null && ssh != null) throw new Error('Selecione apenas um tipo de terminal.')
-    const launch = ssh != null
-      ? await prepareSshLaunch(ssh, authenticatedApiRequest)
-      : diagnostic != null ? resolveDiagnostic(diagnostic) : undefined
-    if (authorized(event) !== state || state.epoch !== epoch) throw new Error('Sessão encerrada.')
-    let spawn
-    try {
-      const module = await import('node-pty')
-      spawn = module.spawn ?? module.default?.spawn
-      if (typeof spawn !== 'function') throw new Error('Módulo incompatível.')
-    } catch {
-      throw new Error('Node-PTY indisponível. Verifique a instalação e a recompilação para Electron.')
+    if (state.pending.has(id) || state.pending.size >= MAX_TERMINAL_TABS) {
+      throw new Error('Limite de inicializações de terminal atingido.')
     }
-    if (authorized(event) !== state || state.epoch !== epoch) throw new Error('Sessão encerrada.')
-    return manager.create(event.sender, { id, cols, rows }, spawn, launch)
+    const ticket = {}
+    state.pending.set(id, ticket)
+    const ensurePending = () => {
+      if (authorized(event) !== state || state.epoch !== epoch || state.pending.get(id) !== ticket) {
+        throw new Error('Sessão encerrada.')
+      }
+    }
+    try {
+      if (diagnostic != null && ssh != null) throw new Error('Selecione apenas um tipo de terminal.')
+      const launch = ssh != null
+        ? await prepareSshLaunch(ssh, authenticatedApiRequest)
+        : diagnostic != null ? resolveDiagnostic(diagnostic) : undefined
+      ensurePending()
+      let spawn
+      try {
+        const module = await import('node-pty')
+        spawn = module.spawn ?? module.default?.spawn
+        if (typeof spawn !== 'function') throw new Error('Módulo incompatível.')
+      } catch {
+        throw new Error('Node-PTY indisponível. Verifique a instalação e a recompilação para Electron.')
+      }
+      ensurePending()
+      return manager.create(event.sender, { id, cols, rows }, spawn, launch)
+    } finally {
+      if (state.pending.get(id) === ticket) state.pending.delete(id)
+    }
   })
   for (const method of ['write', 'resize', 'ack', 'close']) {
     ipcMain.handle('terminal:' + method, (event, ...args) => {
-      authorized(event)
+      const state = authorized(event)
+      if (method === 'close') {
+        validateId(args[0])
+        state.pending.delete(args[0])
+      }
       manager[method](event.sender, ...args)
     })
   }
