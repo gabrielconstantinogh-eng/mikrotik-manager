@@ -41,7 +41,7 @@ test('Informações respeitam dados obsoletos e caminho WAN não verificado',asy
 })
 test('Peers, incidentes, VPS e WinBox usam interfaces explícitas',async()=>{
   const calls=[]
-  const mock={monitoring:{getWireGuard:async(id,opts)=>{calls.push([id,opts]);return listing},getEvents:async opts=>{calls.push(opts);return listing}},vps:{getStatus:async()=>({sampledAt:'agora',cpu:{usagePercent:12},database:{sizeBytes:1048576}})},winbox:{open:async id=>{calls.push(id);return {success:true}}}}
+  const mock={monitoring:{getWireGuard:async(id,opts)=>{calls.push([id,opts]);return listing},getEvents:async opts=>{calls.push(opts);return listing}},vps:{getStatus:async()=>({ok:true,data:{sampledAt:'2026-12-08T00:00:00Z',cpu:{usagePercent:12},database:{sizeBytes:1048576}}})},winbox:{open:async id=>{calls.push(id);return {success:true}}}}
   await executeMkm('wireguard 12 2',mock)
   await executeMkm('incidents resolved 2',mock)
   assert.match((await executeMkm('vps',mock)).text,/1 MiB/)
@@ -61,4 +61,30 @@ test('Uma única aba MKM ativa ocupa vaga e não cria PTY',()=>{
   assert.equal(first.tabs[0].status.state,'active')
   assert.equal(first.tabs[0].mkm,true)
   assert.equal(terminalReducer(first,{type:'add',id:'b',mkm:true}),first)
+})
+
+test('VPS interpreta envelope IPC real e preserva erros de autorização e limite',async()=>{
+  for(const [statusCode,message] of [[401,/Sessão expirada/],[403,/não possui permissão/],[429,/60 segundos/],[null,/não concluída/]]){
+    await assert.rejects(executeMkm('vps',{vps:{getStatus:async()=>({ok:false,statusCode})}}),error=>error.statusCode===statusCode&&message.test(error.message))
+  }
+  await assert.rejects(executeMkm('vps',{vps:{getStatus:async()=>({ok:true,data:null})}}),/não concluída/)
+  await assert.rejects(executeMkm('vps',{vps:{getStatus:async()=>({ok:true,data:{}})}}),/indisponível/)
+})
+test('Incidentes permitem filtro por equipamento e preservam sintaxe global',async()=>{
+  const calls=[]
+  const mock={monitoring:{getEvents:async opts=>{calls.push(opts);return listing}}}
+  await executeMkm('incidents 12',mock)
+  await executeMkm('incidents 12 all 2',mock)
+  await executeMkm('incidents resolved 3',mock)
+  await executeMkm('incidents',mock)
+  for(const input of ['incidents 0','incidents 9223372036854775808','incidents 12 invalid','incidents all 1 2'])await assert.rejects(executeMkm(input,mock))
+  assert.deepEqual(calls,[
+    {limit:50,offset:0,status:'open',equipment_id:'12'},
+    {limit:50,offset:50,status:'all',equipment_id:'12'},
+    {limit:50,offset:100,status:'resolved'},
+    {limit:50,offset:0,status:'open'}
+  ])
+})
+test('MKM não executa vários comandos concatenados por espaços',async()=>{
+  await assert.rejects(executeMkm('info 1 links 1 wireguard 1',{}),/um comando por vez/)
 })

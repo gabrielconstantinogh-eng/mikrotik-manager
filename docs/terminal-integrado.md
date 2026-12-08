@@ -170,3 +170,23 @@ ping/trace/tcp/ssh e winbox com equipamento autorizado, navegação,
 histórico, clear, exit, limite de abas e logout. Não há nova dependência,
 alteração na API, VPS ou PostgreSQL. A interface e testes novos
 ainda precisam de homologação real.
+
+### Correção da homologação MKM (08/12/2026)
+
+O desenvolvedor confirmou help, devices, status, info, links, abertura
+solicitada de ping/SSH e início do WinBox. A primeira versão de vps
+interpretava o envelope IPC {ok,data,statusCode} como se fosse a
+amostra direta. O teste simulado também usava o formato incorreto.
+Agora a página Minha VPS e a MKM compartilham unwrapVpsStatus; erros
+401, 403 e 429 preservam statusCode e mensagens apropriadas. Não há
+alteração no IPC, API ou autorização. O teste usa o envelope real.
+
+incidents aceita filtro opcional por ID do equipamento, por exemplo
+incidents 1 (abertos), incidents 1 all, incidents 1 resolved 2.
+A sintaxe anterior incidents resolved 2 permanece válida. Para
+paginar, indicar status antes da página. Sem status, padrão open.
+IDs e páginas são validados e o filtro equipment_id já é suportado
+pelo serviço existente. A CLI continua executando um comando por
+Enter, sem interpretar comandos concatenados; help explicita isso.
+Três novos testes, total esperado 32 na suíte terminal. Testes e
+execução no Electron ainda pendentes após esta correção.

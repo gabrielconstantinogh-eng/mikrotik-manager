@@ -1,5 +1,6 @@
 // A closed command vocabulary. No evaluation, shell parsing or arbitrary IPC.
 import { formatBytes, formatUptime, formatPercent, percent } from '../../vps/utils/vpsMetrics.mjs'
+import { unwrapVpsStatus } from '../../vps/services/vpsStatusResponse.mjs'
 
 export const COMMANDS = Object.freeze({
   help: 'Listar comandos',
@@ -13,7 +14,7 @@ export const COMMANDS = Object.freeze({
   winbox: 'Abrir WinBox pelo fluxo existente — winbox <id>',
   links: 'Listar WANs — links <id> [página]',
   wireguard: 'Listar peers — wireguard <id> [página]',
-  incidents: 'Listar incidentes — incidents [open|resolved|all] [página]',
+  incidents: 'Listar incidentes — incidents [id] [open|resolved|all] [página]',
   vps: 'Recursos e serviços da VPS (acesso autorizado)',
   clear: 'Limpar a saída',
   exit: 'Encerrar esta aba'
@@ -28,9 +29,9 @@ export function parseCommand(input) {
   const name = (words.shift() || '').toLowerCase()
   if (!name) return null
   if (!Object.hasOwn(COMMANDS, name)) throw new Error('Comando desconhecido. Digite help.')
-  const counts = { help:[0,0], devices:[0,1], status:[0,0], info:[1,1], ping:[1,1], trace:[1,1], tcp:[2,2], ssh:[1,2], winbox:[1,1], links:[1,2], wireguard:[1,2], incidents:[0,2], vps:[0,0], clear:[0,0], exit:[0,0] }
+  const counts = { help:[0,0], devices:[0,1], status:[0,0], info:[1,1], ping:[1,1], trace:[1,1], tcp:[2,2], ssh:[1,2], winbox:[1,1], links:[1,2], wireguard:[1,2], incidents:[0,3], vps:[0,0], clear:[0,0], exit:[0,0] }
   const [min,max] = counts[name]
-  if (words.length < min || words.length > max) throw new Error('Uso: ' + COMMANDS[name])
+  if (words.length < min || words.length > max) throw new Error('Uso: ' + COMMANDS[name] + '. Execute um comando por vez.')
   return { name, args: words }
 }
 
@@ -72,7 +73,7 @@ export async function executeMkm(input, api, { isAlive = () => true } = {}) {
   if (!command) return { text:'' }
   const {name,args} = command
   if (!isAlive()) return { text:'' }
-  if (name === 'help') return { text: Object.entries(COMMANDS).map(([key,description])=>key.padEnd(12)+description).join('\n') + '\n\nPrefixo mkm opcional. ↑/↓ histórico; Tab completa comandos.\nwinbox reutiliza o lançador atual, ainda em homologação de segurança.' }
+  if (name === 'help') return { text: Object.entries(COMMANDS).map(([key,description])=>key.padEnd(12)+description).join('\n') + '\n\nPrefixo mkm opcional. Um comando por vez (Enter). ↑/↓ histórico; Tab completa comandos.\nwinbox reutiliza o lançador atual, ainda em homologação de segurança.' }
   if (name === 'clear' || name === 'exit') return { action:name }
   if (name === 'devices') {
     const result = await api.monitoring.getOverview(page(args[0]))
@@ -98,13 +99,17 @@ export async function executeMkm(input, api, { isAlive = () => true } = {}) {
     return { text:line('Equipamento',result?.equipment_status)+'\n'+listing(result,['ID','PEER','INTERFACE','STATUS','HANDSHAKE'],row=>[row.peer_id,row.name||row.comment,row.interface_name,row.fresh?row.status:'unknown',row.fresh?metric(row.handshake_age_seconds,'s'):'—']) }
   }
   if (name === 'incidents') {
-    const status = args[0] || 'open'
-    if (!['open','resolved','all'].includes(status)) throw new Error('Use incidents [open|resolved|all] [página].')
-    const result = await api.monitoring.getEvents({...page(args[1]),status})
+    const filters = [...args]
+    const equipment_id = /^\d+$/.test(filters[0] || '') ? id(filters.shift()) : undefined
+    const status = filters.shift() || 'open'
+    if (!['open','resolved','all'].includes(status) || filters.length > 1) {
+      throw new Error('Use incidents [id] [open|resolved|all] [página].')
+    }
+    const result = await api.monitoring.getEvents({...page(filters[0]),status,...(equipment_id ? { equipment_id } : {})})
     return { text:listing(result,['ID','EQUIPAMENTO','TIPO','STATUS','INÍCIO'],row=>[row.event_id,row.equipment_name||row.equipment_id,row.event_type,row.status,row.started_at]) }
   }
   if (name === 'vps') {
-    const result = await api.vps.getStatus()
+    const result = unwrapVpsStatus(await api.vps.getStatus())
     if (!result?.sampledAt) throw new Error('Estado da VPS indisponível.')
     return { text:[line('Amostra',result.sampledAt),line('CPU',formatPercent(result.cpu?.usagePercent)),line('RAM',formatPercent(percent(result.memory?.usedBytes,result.memory?.totalBytes))+' · '+formatBytes(result.memory?.usedBytes)+' / '+formatBytes(result.memory?.totalBytes)),line('Disco',formatPercent(percent(result.disk?.usedBytes,result.disk?.totalBytes))+' · '+formatBytes(result.disk?.usedBytes)+' / '+formatBytes(result.disk?.totalBytes)),line('PostgreSQL',formatBytes(result.database?.sizeBytes)),line('Uptime',formatUptime(result.uptimeSeconds)),...Object.entries(result.services||{}).slice(0,20).map(([key,value])=>line(cell(key),value?.state))].join('\n') }
   }
