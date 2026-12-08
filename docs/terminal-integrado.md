@@ -55,3 +55,40 @@ e diretório preservado. Renomear, limpar, maximizar/restaurar, encerrar
 uma aba sem interromper a outra, encerrar todas e verificar logout.
 Testes novos usam PTYs falsos e estado puro, não substituem validação
 real da interface. Windows/macOS e empacotamento ainda pendentes.
+
+## Etapa 3 — diagnósticos rápidos
+
+Etapa 2 aprovada funcionalmente pelo desenvolvedor no Linux Mint:
+seis abas, renomeação, navegação, limpeza, maximização e logout.
+A barra recolhível permite selecionar equipamento cadastrado (lista
+consultada ao abrir/retornar ou atualizar) ou endereço manual.
+Ping contínuo, traceroute numérico, DNS, TCP (porta padrão 8291),
+interfaces, rotas e WireGuard local. Nenhum diagnóstico é executado
+automaticamente. Cada execução abre uma aba independente, usa PTY
+com executável e argumentos definidos no Main, sem escrever comandos
+em shell interativo; aceita apenas Ctrl+C. Saída fica legível após
+término e as abas permanecem durante navegação. Acesso IPC e limites
+anteriores preservados. O alvo pode ser qualquer IP/DNS permitido
+pela rede local, não é restrito aos equipamentos cadastrados.
+A lista de equipamentos usa o endpoint existente, sem credenciais
+adicionais e sem alterações na API.
+
+Linux: ping, traceroute, nslookup, nc, ip addr/route, wg show.
+Windows: ping -t, tracert -d, nslookup, PowerShell Test-NetConnection,
+ipconfig /all, route print, wg.exe em instalação padrão.
+macOS: ping/ping6, traceroute/traceroute6, nslookup, nc,
+ifconfig -a, netstat -rn, wg show. Caminhos de executáveis conhecidos
+são verificados no Main; ausência gera erro legível. Validação de
+IP/DNS ASCII e porta 1–65535; não aceita URL, zone ID IPv6 ou opções.
+PowerShell usa script fixo com parâmetros estritamente validados.
+Não há sudo automático nem consulta de chaves privadas WireGuard.
+O wg show pode exigir privilégios; a saída de erro é exibida.
+Não há dependências npm adicionais, novos endpoints ou migrations.
+Ferramentas Linux opcionais: traceroute, dnsutils, netcat-openbsd,
+wireguard-tools. Não instalar automaticamente.
+
+Validação: node --test tests/terminal/*.test.mjs (15 testes esperados)
+e npm run dev. Selecionar equipamento ou IP manual, testar ping/Ctrl+C,
+porta TCP, DNS, rotas, interfaces e WireGuard; verificar ausência de
+ferramenta e fim natural. Windows/macOS e PTY real ainda não
+homologados para esta etapa; testes automatizados usam fakes.

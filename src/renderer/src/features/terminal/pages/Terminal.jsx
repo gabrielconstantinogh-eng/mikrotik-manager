@@ -4,6 +4,7 @@ import { TerminalIcon, Plus, Maximize2, Minimize2, Trash2, Eraser } from 'lucide
 import Header from '../../../shared/components/Header.jsx'
 import TerminalEmulator from '../components/TerminalEmulator.jsx'
 import TerminalTabs from '../components/TerminalTabs.jsx'
+import QuickDiagnostics from '../components/QuickDiagnostics.jsx'
 import { initialTerminalState, terminalReducer, tabLabel } from '../utils/terminalState.mjs'
 import { MAX_TERMINAL_TABS } from '../../../../../shared/terminalLimits.mjs'
 
@@ -18,6 +19,7 @@ export default function Terminal({ visible }) {
   const live = state.tabs.filter(tab => ['starting', 'active'].includes(tab.status.state)).length
   const maximize = expanded && visible
   const add = () => dispatch({ type: 'add', id: crypto.randomUUID() })
+  const runDiagnostic = (diagnostic, name) => dispatch({ type: 'add', id: crypto.randomUUID(), diagnostic, name })
 
   function closeAll() {
     dispatch({ type: 'closeAll' })
@@ -43,6 +45,8 @@ export default function Terminal({ visible }) {
               onClick={() => setConfirmClose(value => !value)} className={actionClass}><Trash2 size={16} /></button>
           </div>
         </div>
+        <QuickDiagnostics visible={visible} disabled={state.tabs.length >= MAX_TERMINAL_TABS} onRun={runDiagnostic} />
+        {active?.status.command && <div className="truncate border-b border-slate-800 px-4 py-1.5 font-mono text-xs text-slate-400" title={active.status.command}>$ {active.status.command}</div>}
         {confirmClose && state.tabs.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-3 text-xs text-slate-300">
             <span>Encerrar todas as sessões e descartar suas saídas?</span>
@@ -55,7 +59,7 @@ export default function Terminal({ visible }) {
         <div className="relative min-h-0 flex-1 p-3">
           {state.tabs.map(tab => (
             <div key={tab.id} hidden={tab.id !== state.activeId} className="h-full min-h-0 min-w-0">
-              <TerminalEmulator visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion}
+              <TerminalEmulator visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion} diagnostic={tab.diagnostic}
                 onStatus={status => dispatch({ type: 'status', id: tab.id, status })} />
             </div>
           ))}
@@ -72,7 +76,7 @@ export default function Terminal({ visible }) {
             <span className={live ? 'h-2 w-2 rounded-full bg-emerald-500' : 'h-2 w-2 rounded-full bg-slate-500'} />
             {live} {live === 1 ? 'sessão em execução' : 'sessões em execução'} · {state.tabs.length}/{MAX_TERMINAL_TABS} abas
           </span>
-          <span>{active ? tabLabel(active) + ' · ' + labels[active.status.state] + ' · ' : ''}Local · UTF-8</span>
+          <span>{active ? tabLabel(active) + ' · ' + labels[active.status.state] + ' · ' : ''}{active?.diagnostic ? 'Diagnóstico local' : 'Local'} · UTF-8</span>
         </div>
       </section>
     </>

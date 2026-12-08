@@ -4,12 +4,13 @@ import { Terminal as Xterm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 
-export default function TerminalEmulator({ onStatus, visible, clearVersion }) {
+export default function TerminalEmulator({ onStatus, visible, clearVersion, diagnostic }) {
   const host = useRef(null)
   const status = useRef(onStatus)
   const visibility = useRef(visible)
   const controls = useRef(null)
   const lastClear = useRef(clearVersion)
+  const launch = useRef(diagnostic)
 
   useEffect(() => { status.current = onStatus }, [onStatus])
 
@@ -89,15 +90,18 @@ export default function TerminalEmulator({ onStatus, visible, clearVersion }) {
       try {
         if (visibility.current && host.current?.clientWidth && host.current?.clientHeight) fit.fit()
         requested = true
-        const result = await api.create({ id, cols: terminal.cols, rows: terminal.rows })
+        const result = await api.create({ id, cols: terminal.cols, rows: terminal.rows, diagnostic: launch.current })
         if (disposed) {
           await api.close(id).catch(() => {})
           return
         }
-        if (ended) return
+        if (ended) {
+          status.current({ shell: result.shell, command: result.command })
+          return
+        }
         ready = true
         terminal.options.disableStdin = false
-        status.current({ state: 'active', shell: result.shell })
+        status.current({ state: 'active', shell: result.shell, command: result.command })
         resize()
         if (visibility.current) terminal.focus()
       } catch (error) { fail(error) }

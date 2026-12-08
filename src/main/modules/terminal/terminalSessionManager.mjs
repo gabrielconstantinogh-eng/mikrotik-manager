@@ -44,7 +44,7 @@ export function createTerminalSessionManager({ resolve = resolveShell } = {}) {
   }
 
   return {
-    create(owner, { id, cols, rows }, spawn) {
+    create(owner, { id, cols, rows }, spawn, launch) {
       validateId(id)
       validateSize(cols, rows)
       if (sessions.has(key(owner, id))) {
@@ -54,11 +54,11 @@ export function createTerminalSessionManager({ resolve = resolveShell } = {}) {
       if (ownerCount >= MAX_TERMINAL_TABS || sessions.size >= MAX_TERMINAL_SESSIONS) {
         throw new Error('Limite de sessões atingido. Encerre um terminal antes de abrir outro.')
       }
-      const shell = resolve()
+      const shell = launch ?? resolve()
       const pty = spawn(shell.file, shell.args, {
         name: 'xterm-256color', cols, rows, cwd: shell.cwd, env: shell.env
       })
-      const session = { key: key(owner, id), id, owner, pty, pending: 0, paused: false, subscriptions: [] }
+      const session = { key: key(owner, id), id, owner, pty, mode: shell.mode ?? 'local', pending: 0, paused: false, subscriptions: [] }
       sessions.set(session.key, session)
       try {
         session.subscriptions.push(pty.onData(data => {
@@ -75,7 +75,7 @@ export function createTerminalSessionManager({ resolve = resolveShell } = {}) {
           notify(owner, 'terminal:data', { id, data })
         }))
         session.subscriptions.push(pty.onExit(({ exitCode }) => finish(session, false, { exitCode })))
-        return { id, shell: shell.label }
+        return { id, shell: shell.label, mode: session.mode, command: shell.command }
       } catch (error) {
         finish(session, true)
         throw error
@@ -84,7 +84,7 @@ export function createTerminalSessionManager({ resolve = resolveShell } = {}) {
     write(owner, id, data) {
       if (typeof data !== 'string' || data.length > 65536) throw new Error('Entrada inválida.')
       const session = find(owner, id)
-      if (session) session.pty.write(data)
+      if (session && (session.mode !== 'diagnostic' || data === '\u0003')) session.pty.write(data)
     },
     resize(owner, id, cols, rows) {
       validateSize(cols, rows)

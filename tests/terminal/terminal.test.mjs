@@ -160,3 +160,19 @@ test('Limite de abas no Renderer inclui abas encerradas e IDs duplicados são ig
   state = terminalReducer(state, { type: 'add', id: 'extra' })
   assert.equal(state.tabs.length, MAX_TERMINAL_TABS)
 })
+
+test('PTY diagnóstico usa lançamento validado e só aceita Ctrl+C como entrada', () => {
+  const f = fixture()
+  const launch = { file: '/usr/bin/ping', args: ['10.10.0.2'], cwd: '/home/test', label: 'Ping', env: {}, mode: 'diagnostic', command: 'ping 10.10.0.2' }
+  const owner = f.owner
+  const calls = []
+  const result = f.manager.create(owner, { id, cols: 80, rows: 24 }, (file,args) => {
+    assert.equal(file,launch.file); assert.deepEqual(args,launch.args)
+    return { onData:()=>({dispose(){}}),onExit:()=>({dispose(){}}),write:data=>calls.push(data),kill:()=>{} }
+  }, launch)
+  assert.equal(result.mode,'diagnostic')
+  f.manager.write(owner,id,'ls')
+  f.manager.write(owner,id,'\u0003')
+  assert.deepEqual(calls,['\u0003'])
+  f.manager.closeAll()
+})

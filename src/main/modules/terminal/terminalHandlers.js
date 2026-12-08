@@ -1,4 +1,5 @@
 import { ipcMain } from 'electron'
+import { resolveDiagnostic } from './diagnosticResolver.mjs'
 import { createTerminalSessionManager, validateId, validateSize } from './terminalSessionManager.mjs'
 
 const manager = createTerminalSessionManager()
@@ -65,9 +66,10 @@ export function revokeAllTerminalAccess() {
 export function registerTerminalHandlers() {
   ipcMain.handle('terminal:create', async (event, options) => {
     const state = authorized(event)
-    const { id, cols, rows } = options || {}
+    const { id, cols, rows, diagnostic } = options || {}
     validateId(id)
     validateSize(cols, rows)
+    const launch = diagnostic === undefined || diagnostic === null ? undefined : resolveDiagnostic(diagnostic)
     const epoch = state.epoch
     let spawn
     try {
@@ -78,7 +80,7 @@ export function registerTerminalHandlers() {
       throw new Error('Node-PTY indisponível. Verifique a instalação e a recompilação para Electron.')
     }
     if (authorized(event) !== state || state.epoch !== epoch) throw new Error('Sessão encerrada.')
-    return manager.create(event.sender, { id, cols, rows }, spawn)
+    return manager.create(event.sender, { id, cols, rows }, spawn, launch)
   })
   for (const method of ['write', 'resize', 'ack', 'close']) {
     ipcMain.handle('terminal:' + method, (event, ...args) => {
