@@ -1,5 +1,7 @@
 import { ipcMain } from 'electron'
 import { resolveDiagnostic } from './diagnosticResolver.mjs'
+import { prepareSshLaunch } from './sshResolver.mjs'
+import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClient.js'
 import { createTerminalSessionManager, validateId, validateSize } from './terminalSessionManager.mjs'
 
 const manager = createTerminalSessionManager()
@@ -66,11 +68,15 @@ export function revokeAllTerminalAccess() {
 export function registerTerminalHandlers() {
   ipcMain.handle('terminal:create', async (event, options) => {
     const state = authorized(event)
-    const { id, cols, rows, diagnostic } = options || {}
+    const { id, cols, rows, diagnostic, ssh } = options || {}
     validateId(id)
     validateSize(cols, rows)
-    const launch = diagnostic === undefined || diagnostic === null ? undefined : resolveDiagnostic(diagnostic)
     const epoch = state.epoch
+    if (diagnostic != null && ssh != null) throw new Error('Selecione apenas um tipo de terminal.')
+    const launch = ssh != null
+      ? await prepareSshLaunch(ssh, authenticatedApiRequest)
+      : diagnostic != null ? resolveDiagnostic(diagnostic) : undefined
+    if (authorized(event) !== state || state.epoch !== epoch) throw new Error('Sessão encerrada.')
     let spawn
     try {
       const module = await import('node-pty')

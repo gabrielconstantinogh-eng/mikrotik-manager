@@ -92,3 +92,42 @@ e npm run dev. Selecionar equipamento ou IP manual, testar ping/Ctrl+C,
 porta TCP, DNS, rotas, interfaces e WireGuard; verificar ausência de
 ferramenta e fim natural. Windows/macOS e PTY real ainda não
 homologados para esta etapa; testes automatizados usam fakes.
+
+## Etapa 4 — SSH integrado (primeira versão)
+
+Etapa 3 homologada pelo desenvolvedor em 08/12/2026: 15/15 testes
+automatizados, zero falhas, skips ou cancelamentos; Linux Mint:
+ping, traceroute por IP/DNS, DNS, TCP, interfaces e rotas aprovados;
+wg show executado mas bloqueado pelas permissões esperadas.
+O erro inicial de traceroute ausente foi tratado e a ferramenta
+funcionou posteriormente.
+
+O painel SSH seleciona equipamento existente e porta SSH (22 por padrão,
+não usa a porta WinBox). O Main consulta GET /equipments/:id e compara
+host/usuário com o destino apresentado, recusando alteração do cadastro.
+Não consulta /credentials nem automatiza senha. Abre OpenSSH do sistema
+em PTY, sem shell intermediário. Autenticação interativa por senha
+digitada pelo técnico ou chaves padrão/agent local. Não registra entrada
+ou saída e não salva senhas; entrada manual passa por Renderer/IPC.
+Configuração SSH externa ignorada com -F none (requer OpenSSH compatível),
+preservando known_hosts padrão. StrictHostKeyChecking=ask, sem aceitar
+chave nova automaticamente: confirmar fingerprint por fonte confiável
+antes de autenticar. Chave alterada é recusada; não apagar known_hosts
+para contornar aviso. Sem encaminhamento de agente, X11 ou portas,
+multiplexação ou escapes do cliente. Timeout de conexão de 10 s,
+keepalive de 15 s/3 tentativas. Não enfraquece algoritmos SSH.
+
+Sessões independentes e persistentes na navegação, limite existente
+de 6 abas/12 PTYs, encerramento em logout, fechamento e perda do
+renderer. Indicador cliente SSH ativo significa processo iniciado,
+não autenticação confirmada. Saída permanece após desconexão.
+Não há registro central de auditoria SSH nesta versão; acesso automático
+à senha cadastrada e auditoria de conexão são pendências explícitas.
+Não há alteração da API, PostgreSQL ou dependências npm.
+
+Testes: 21 esperados via node --test tests/terminal/*.test.mjs,
+incluindo 6 novos de validação/PTY/estado. Testar em Linux Mint com
+equipamento autorizado e SSH habilitado: selecionar, conferir chave,
+autenticar, /system resource print, navegar e retornar, /quit,
+porta indisponível e logout. Windows/macOS e OpenSSH real ainda
+não homologados nesta etapa. Sem ativar SSH automaticamente no router.

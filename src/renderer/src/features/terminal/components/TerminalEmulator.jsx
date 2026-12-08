@@ -4,13 +4,13 @@ import { Terminal as Xterm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 
-export default function TerminalEmulator({ onStatus, visible, clearVersion, diagnostic }) {
+export default function TerminalEmulator({ onStatus, visible, clearVersion, diagnostic, ssh }) {
   const host = useRef(null)
   const status = useRef(onStatus)
   const visibility = useRef(visible)
   const controls = useRef(null)
   const lastClear = useRef(clearVersion)
-  const launch = useRef(diagnostic)
+  const launch = useRef({ diagnostic, ssh })
 
   useEffect(() => { status.current = onStatus }, [onStatus])
 
@@ -89,8 +89,9 @@ export default function TerminalEmulator({ onStatus, visible, clearVersion, diag
       if (disposed) return
       try {
         if (visibility.current && host.current?.clientWidth && host.current?.clientHeight) fit.fit()
+        if (launch.current.ssh) terminal.writeln('[SSH] Confira a identidade do equipamento antes de confirmar uma chave nova.\r\n')
         requested = true
-        const result = await api.create({ id, cols: terminal.cols, rows: terminal.rows, diagnostic: launch.current })
+        const result = await api.create({ id, cols: terminal.cols, rows: terminal.rows, ...launch.current })
         if (disposed) {
           await api.close(id).catch(() => {})
           return

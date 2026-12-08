@@ -176,3 +176,17 @@ test('PTY diagnóstico usa lançamento validado e só aceita Ctrl+C como entrada
   assert.deepEqual(calls,['\u0003'])
   f.manager.closeAll()
 })
+
+test('PTY SSH aceita entrada interativa e fecha sem afetar outras sessões', () => {
+  const f = fixture(), calls = []
+  const launch = { file: '/usr/bin/ssh', args: ['--','10.10.0.2'], cwd: '/home/test', env: {}, mode: 'ssh', label: 'SSH' }
+  const result = f.manager.create(f.owner,{id,cols:80,rows:24},()=>({
+    onData:()=>({dispose(){}}),onExit:()=>({dispose(){}}),write:data=>calls.push(data),kill:()=>calls.push('kill')
+  }),launch)
+  assert.equal(result.mode,'ssh')
+  f.manager.write(f.owner,id,'/system resource print\r')
+  f.manager.closeOwner(f.other)
+  assert.deepEqual(calls,['/system resource print\r'])
+  f.manager.closeOwner(f.owner)
+  assert.equal(calls.at(-1),'kill')
+})
