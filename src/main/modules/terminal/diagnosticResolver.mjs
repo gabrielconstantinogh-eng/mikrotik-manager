@@ -17,6 +17,7 @@ function executable(file) {
 export function validateTarget(value) {
   if (typeof value !== 'string') throw new Error('Informe um IP ou nome DNS válido.')
   const host = value.trim()
+  if (host.includes('%') || host.length > 254) throw new Error('Informe um IP ou nome DNS válido.')
   if (isIP(host)) return host
   // ASCII DNS, including a final root dot. No options, URLs, shell metacharacters or zone IDs.
   const bare = host.endsWith('.') ? host.slice(0, -1) : host
@@ -65,7 +66,7 @@ export function resolveDiagnostic(request, {
       use(windows ? 'ping' : mac && isIP(host) === 6 ? 'ping6' : 'ping', windows ? ['-t', host] : [host])
       break
     case 'trace':
-      use(windows ? 'tracert' : mac && isIP(host) === 6 ? 'traceroute6' : 'traceroute', ['-d', host].map((arg, index) => index === 0 && !windows ? '-n' : arg))
+      use(windows ? 'tracert' : mac && isIP(host) === 6 ? 'traceroute6' : 'traceroute', [windows ? '-d' : '-n', host])
       break
     case 'dns':
       use('nslookup', [host])

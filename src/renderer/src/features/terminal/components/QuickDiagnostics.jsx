@@ -48,6 +48,7 @@ export default function QuickDiagnostics({ visible, disabled, onRun }) {
     if (spec.port) diagnostic.port = Number(port)
     const suffix = spec.target ? ' · ' + (equipment?.name || host) : ' · Local'
     onRun(diagnostic, spec.label + suffix)
+    setOpen(false)
   }
   const Icon = icons[kind]
   return (
