@@ -11,7 +11,6 @@ import MonitoramentoDetalhes from './features/monitoring/pages/MonitoramentoDeta
 import CentralIncidentes from './features/monitoring/incidents/CentralIncidentes.jsx'
 import Login from './features/auth/pages/Login.jsx'
 import MinhaVps from './features/vps/pages/MinhaVps.jsx'
-import Terminal from './features/terminal/pages/Terminal.jsx'
 
 // eslint-disable-next-line react/prop-types
 function LoadingScreen({ error, onRetry }) {
@@ -109,7 +108,7 @@ function App() {
 
           <Route path="vps" element={<MinhaVps />} />
 
-          <Route path="terminal" element={<Terminal />} />
+          <Route path="terminal" element={<></>} />
 
           <Route path="monitoramento/incidentes" element={<CentralIncidentes />} />
 

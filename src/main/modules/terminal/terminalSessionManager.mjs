@@ -1,4 +1,5 @@
 import { resolveShell } from './shellResolver.mjs'
+import { MAX_TERMINAL_TABS, MAX_TERMINAL_SESSIONS } from '../../../shared/terminalLimits.mjs'
 
 const HIGH = 256 * 1024
 const LOW = 64 * 1024
@@ -46,8 +47,12 @@ export function createTerminalSessionManager({ resolve = resolveShell } = {}) {
     create(owner, { id, cols, rows }, spawn) {
       validateId(id)
       validateSize(cols, rows)
-      if ([...sessions.values()].some(s => s.owner.id === owner.id)) {
-        throw new Error('Já existe uma sessão local nesta janela.')
+      if (sessions.has(key(owner, id))) {
+        throw new Error('Já existe uma sessão com este identificador.')
+      }
+      const ownerCount = [...sessions.values()].filter(s => s.owner === owner).length
+      if (ownerCount >= MAX_TERMINAL_TABS || sessions.size >= MAX_TERMINAL_SESSIONS) {
+        throw new Error('Limite de sessões atingido. Encerre um terminal antes de abrir outro.')
       }
       const shell = resolve()
       const pty = spawn(shell.file, shell.args, {

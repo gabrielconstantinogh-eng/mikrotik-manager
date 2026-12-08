@@ -4,9 +4,12 @@ import { Terminal as Xterm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 
-export default function TerminalEmulator({ onStatus }) {
+export default function TerminalEmulator({ onStatus, visible, clearVersion }) {
   const host = useRef(null)
   const status = useRef(onStatus)
+  const visibility = useRef(visible)
+  const controls = useRef(null)
+  const lastClear = useRef(clearVersion)
 
   useEffect(() => { status.current = onStatus }, [onStatus])
 
@@ -40,10 +43,20 @@ export default function TerminalEmulator({ onStatus }) {
     const resize = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        if (disposed || !host.current?.clientWidth || !host.current?.clientHeight) return
+        if (disposed || !visibility.current || !host.current?.clientWidth || !host.current?.clientHeight) return
         fit.fit()
         if (ready) void api.resize(id, terminal.cols, terminal.rows).catch(fail)
       })
+    }
+    controls.current = {
+      activate() {
+        if (!visibility.current || disposed) return
+        resize()
+        terminal.focus()
+      },
+      clear() {
+        if (!disposed) terminal.clear()
+      }
     }
     const observer = new ResizeObserver(resize)
     observer.observe(host.current)
@@ -74,7 +87,7 @@ export default function TerminalEmulator({ onStatus }) {
     const timer = setTimeout(async () => {
       if (disposed) return
       try {
-        fit.fit()
+        if (visibility.current && host.current?.clientWidth && host.current?.clientHeight) fit.fit()
         requested = true
         const result = await api.create({ id, cols: terminal.cols, rows: terminal.rows })
         if (disposed) {
@@ -86,12 +99,13 @@ export default function TerminalEmulator({ onStatus }) {
         terminal.options.disableStdin = false
         status.current({ state: 'active', shell: result.shell })
         resize()
-        terminal.focus()
+        if (visibility.current) terminal.focus()
       } catch (error) { fail(error) }
     }, 0)
 
     return () => {
       disposed = true
+      controls.current = null
       clearTimeout(timer)
       cancelAnimationFrame(frame)
       observer.disconnect()
@@ -102,6 +116,18 @@ export default function TerminalEmulator({ onStatus }) {
       if (requested) void api.close(id).catch(() => {})
     }
   }, [])
+
+  useEffect(() => {
+    visibility.current = visible
+    if (visible) controls.current?.activate()
+  }, [visible])
+
+  useEffect(() => {
+    if (lastClear.current !== clearVersion) {
+      lastClear.current = clearVersion
+      controls.current?.clear()
+    }
+  }, [clearVersion])
 
   return <div ref={host} className="h-full min-h-0 min-w-0 overflow-hidden" />
 }

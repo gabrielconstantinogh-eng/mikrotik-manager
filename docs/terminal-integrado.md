@@ -25,3 +25,33 @@ ping 127.0.0.1, Ctrl+C, resize, exit e nova sessão. Verificar sair da
 página e logout. Linux Mint é o primeiro alvo; Windows/macOS e
 empacotamento ainda não homologados. SSH, múltiplas abas persistentes,
 diagnósticos rápidos e MKM CLI serão etapas posteriores.
+
+## Etapa 2 — múltiplas sessões persistentes
+
+Etapa 1 aprovada funcionalmente pelo desenvolvedor no Linux Mint;
+dependências e lockfile versionados em df6f3ac. A rota /terminal agora
+é atendida pelo MainLayout autenticado: a página fica montada e oculta
+fora da rota, sem mover ou recriar os emuladores. Cada aba mantém PTY,
+diretório, scrollback e entrada próprios, inclusive ao navegar pelas
+demais páginas. Sessões ocultas continuam processando saída e ACKs;
+resize e foco só ocorrem quando visíveis. Não há persistência em disco,
+recuperação após reload, logout, encerramento ou falha do renderer.
+Os limites são 6 abas por janela (incluindo encerradas) e 12 PTYs
+simultâneos na aplicação, com validação adicional no Main.
+
+Ações: nova sessão, alternância, lápis ou duplo clique para renomear
+(Enter confirma, Escape cancela), limpar saída via Xterm.clear (não
+executa comando nem cancela processo), maximizar/restaurar, X para
+encerrar aba e lixeira com confirmação para encerrar todas. Saída
+natural mantém a aba legível até fechamento. O Main mantém as
+proteções IPC, ambiente limitado e cleanup da etapa anterior.
+Processos deliberadamente desacoplados do PTY podem sobreviver.
+Sem novas dependências, mudanças da API ou PostgreSQL.
+
+Validação: node --test tests/terminal/*.test.mjs (9 testes esperados)
+e npm run dev. Abrir duas abas, deixar ping contínuo em uma, trocar
+para a outra e navegar ao Dashboard; retornar e verificar saída nova
+e diretório preservado. Renomear, limpar, maximizar/restaurar, encerrar
+uma aba sem interromper a outra, encerrar todas e verificar logout.
+Testes novos usam PTYs falsos e estado puro, não substituem validação
+real da interface. Windows/macOS e empacotamento ainda pendentes.

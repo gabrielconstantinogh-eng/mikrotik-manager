@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveShell, shellEnvironment } from '../../src/main/modules/terminal/shellResolver.mjs'
 import { createTerminalSessionManager } from '../../src/main/modules/terminal/terminalSessionManager.mjs'
+import { MAX_TERMINAL_TABS, MAX_TERMINAL_SESSIONS } from '../../src/shared/terminalLimits.mjs'
+import { initialTerminalState, terminalReducer, tabLabel } from '../../src/renderer/src/features/terminal/utils/terminalState.mjs'
 
 const id = '12345678-1234-1234-1234-123456789abc'
 function fixture() {
@@ -70,4 +72,91 @@ test('Saída natural remove sessão e permite reabrir', () => {
   assert.equal(f.calls.length, 0)
   f.open()
   f.manager.closeAll()
+})
+
+function multiFixture() {
+  const manager = createTerminalSessionManager({ resolve: () => ({ file: '/bin/bash', args: [], cwd: '/home/test', label: 'bash', env: {} }) })
+  const events = []
+  const owner = n => ({ id: n, isDestroyed: () => false, send: (...args) => events.push([n, ...args]) })
+  const uuid = n => '12345678-1234-1234-1234-' + String(n).padStart(12, '0')
+  const open = (window, n) => {
+    const calls = []
+    let data, exit
+    manager.create(window, { id: uuid(n), cols: 80, rows: 24 }, () => ({
+      onData(fn) { data = fn; return { dispose() {} } },
+      onExit(fn) { exit = fn; return { dispose() {} } },
+      write(value) { calls.push(['write', value]) },
+      resize(...size) { calls.push(['resize', ...size]) },
+      kill() { calls.push(['kill']) },
+      pause() { calls.push(['pause']) },
+      resume() { calls.push(['resume']) }
+    }))
+    return { id: uuid(n), calls, data: value => data(value), exit: () => exit({ exitCode: 0 }) }
+  }
+  return { manager, events, owner, open, uuid }
+}
+
+test('Múltiplos PTYs são independentes e fechamento de uma aba não afeta outra', () => {
+  const f = multiFixture(), owner = f.owner(1), other = f.owner(2)
+  const a = f.open(owner, 1), b = f.open(owner, 2), c = f.open(other, 1)
+  f.manager.write(owner, a.id, 'pwd')
+  f.manager.resize(owner, b.id, 100, 30)
+  a.data('alpha')
+  b.data('beta')
+  assert.deepEqual(f.events.map(e => e[2]), [{ id: a.id, data: 'alpha' }, { id: b.id, data: 'beta' }])
+  f.manager.ack(owner, a.id, 5)
+  assert.throws(() => f.manager.ack(owner, b.id, 5))
+  f.manager.close(owner, a.id)
+  f.manager.write(owner, b.id, 'ping')
+  assert.deepEqual(a.calls, [['write', 'pwd'], ['kill']])
+  assert.deepEqual(b.calls, [['resize', 100, 30], ['write', 'ping']])
+  f.manager.closeOwner(owner)
+  assert.deepEqual(b.calls.at(-1), ['kill'])
+  assert.deepEqual(c.calls, [])
+  f.manager.closeAll()
+  assert.deepEqual(c.calls, [['kill']])
+})
+
+test('Limites por janela e globais são aplicados no Main e vagas são recuperadas', () => {
+  const f = multiFixture(), a = f.owner(1), b = f.owner(2), c = f.owner(3)
+  const first = []
+  for (let n = 0; n < MAX_TERMINAL_TABS; n++) first.push(f.open(a, n))
+  assert.throws(() => f.open(a, 99), /Limite/)
+  for (let n = 0; n < MAX_TERMINAL_SESSIONS - MAX_TERMINAL_TABS; n++) f.open(b, n)
+  assert.throws(() => f.open(c, 99), /Limite/)
+  first[0].exit()
+  f.open(c, 99)
+  f.manager.closeAll()
+})
+
+test('Estado das abas mantém seleção, nomes e sessão ao trocar de aba', () => {
+  let state = initialTerminalState()
+  const act = action => { state = terminalReducer(state, action) }
+  act({ type: 'add', id: 'a' })
+  act({ type: 'add', id: 'b' })
+  act({ type: 'status', id: 'a', status: { state: 'active', shell: 'bash' } })
+  assert.equal(tabLabel(state.tabs[0]), 'bash 1')
+  act({ type: 'rename', id: 'a', name: ' Diagnóstico ' })
+  act({ type: 'activate', id: 'a' })
+  act({ type: 'clear', id: 'a' })
+  assert.equal(tabLabel(state.tabs[0]), 'Diagnóstico')
+  assert.equal(state.tabs[0].clearVersion, 1)
+  assert.equal(state.tabs[1].clearVersion, 0)
+  act({ type: 'close', id: 'a' })
+  assert.equal(state.activeId, 'b')
+  act({ type: 'status', id: 'a', status: { state: 'closed' } })
+  assert.equal(state.tabs.length, 1)
+  act({ type: 'closeAll' })
+  assert.equal(state.activeId, null)
+  assert.equal(state.tabs.length, 0)
+})
+
+test('Limite de abas no Renderer inclui abas encerradas e IDs duplicados são ignorados', () => {
+  let state = initialTerminalState()
+  for (let i = 0; i < MAX_TERMINAL_TABS; i++) state = terminalReducer(state, { type: 'add', id: String(i) })
+  assert.equal(terminalReducer(state, { type: 'add', id: 'extra' }), state)
+  state = terminalReducer(state, { type: 'close', id: '0' })
+  assert.equal(terminalReducer(state, { type: 'add', id: '1' }), state)
+  state = terminalReducer(state, { type: 'add', id: 'extra' })
+  assert.equal(state.tabs.length, MAX_TERMINAL_TABS)
 })
