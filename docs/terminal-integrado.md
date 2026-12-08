@@ -190,3 +190,36 @@ pelo serviço existente. A CLI continua executando um comando por
 Enter, sem interpretar comandos concatenados; help explicita isso.
 Três novos testes, total esperado 32 na suíte terminal. Testes e
 execução no Electron ainda pendentes após esta correção.
+
+## Consolidação para o MVP — 08/12/2026
+
+Após a correção 702a7d2, o desenvolvedor confirmou vps (CPU 11,5%,
+RAM 512,23 MiB / 1,92 GiB, disco 6,76 / 37,29 GiB, PostgreSQL 32,29 MiB,
+seis serviços ativos), incidents 1 (nenhum aberto), incidents 1 all
+(quatro resolvidos) e wireguard 1 (peer ativo). Dados são observações
+pontuais, não nova consulta ou garantia de saúde.
+
+Revisão do handshake: o repositório da API retorna p.handshake_age_seconds::TEXT
+e o serviço preserva o valor. A CLI testava Number.isFinite diretamente,
+ocultando a string decimal válida. Agora usa o formatador de duração
+do Monitoramento, com suporte a BIGINT textual, zero e valores inteiros;
+não exibe idade para observações não frescas, peer desabilitado ou nunca
+conectado. Teste de regressão cobre esses casos. Não foi coletada a idade
+real do peer neste turno; a revisão ainda precisa de confirmação visual.
+
+Evidência: terminal local e seis abas validados pelo desenvolvedor,
+diagnósticos com 15 testes aprovados e execuções reais (wg show sem
+permissão, comportamento esperado), SSH real em RouterOS 7.22.2,
+consultas MKM e ações principais. Não há registro de teste individual
+de todos os comandos MKM ou confirmação de 21/29/32 testes após
+essas revisões; não registrar como aprovados sem saída. A suíte final
+contém 33 testes de Terminal + 7 de VPS = 40 esperados, via npm test.
+O assistente não conseguiu clonar o repositório no ambiente de execução
+por falta de resolução de rede; revisão foi feita pelo conector GitHub.
+O Electron real e a suíte final serão verificados no notebook.
+
+Pendências para distribuição: Windows/macOS, empacotamento Node-PTY,
+segurança global do Electron e WinBox (senha em argv), autenticação SSH
+automática e auditoria central de conexões. Terminal não é sandbox.
+O escopo funcional da aba está encerrado para o MVP; branch main
+do Desktop permanece intacta. Nenhuma alteração na API/VPS/banco.

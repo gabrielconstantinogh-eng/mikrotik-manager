@@ -1,6 +1,7 @@
 // A closed command vocabulary. No evaluation, shell parsing or arbitrary IPC.
 import { formatBytes, formatUptime, formatPercent, percent } from '../../vps/utils/vpsMetrics.mjs'
 import { unwrapVpsStatus } from '../../vps/services/vpsStatusResponse.mjs'
+import { formatDuration } from '../../monitoring/shared/utils/monitoringFormatters.js'
 
 export const COMMANDS = Object.freeze({
   help: 'Listar comandos',
@@ -96,7 +97,7 @@ export async function executeMkm(input, api, { isAlive = () => true } = {}) {
   }
   if (name === 'wireguard') {
     const result = await api.monitoring.getWireGuard(id(args[0]),page(args[1]))
-    return { text:line('Equipamento',result?.equipment_status)+'\n'+listing(result,['ID','PEER','INTERFACE','STATUS','HANDSHAKE'],row=>[row.peer_id,row.name||row.comment,row.interface_name,row.fresh?row.status:'unknown',row.fresh?metric(row.handshake_age_seconds,'s'):'—']) }
+    return { text:line('Equipamento',result?.equipment_status)+'\n'+listing(result,['ID','PEER','INTERFACE','STATUS','HANDSHAKE'],row=>[row.peer_id,row.name||row.comment,row.interface_name,row.fresh?row.status:'unknown',row.fresh === true && !['disabled','never_connected'].includes(row.status) ? formatDuration(row.handshake_age_seconds) : '—']) }
   }
   if (name === 'incidents') {
     const filters = [...args]

@@ -46,3 +46,14 @@ Conferir abertura da página, dados da API, atualização dos gráficos, saída 
 retorno à página e tratamento de erros. Se houver uma conta não autorizada
 disponível, conferir a mensagem de acesso restrito. Não executar build nesta
 etapa. Registrar os resultados reais após a homologação.
+
+## Complemento de 08/12/2026
+
+Página utilizada pelo desenvolvedor durante os benchmarks e a fase do
+Terminal. A MKM CLI usa o mesmo GET /vps/status e compartilha
+vpsStatusResponse.mjs com vpsService; o envelope IPC é desempacotado
+antes do consumo, mantendo statusCode para o hook. Consulta CLI
+observada às 18:43:14 UTC: CPU 11,5%, RAM 512,23 MiB, disco 6,76 GiB,
+banco 32,29 MiB, seis serviços ativos. Não é teste de carga nem
+validação de erros de autorização na interface. Sete testes VPS
+integram npm test; resultado da suíte consolidada ainda pendente.

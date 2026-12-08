@@ -56,3 +56,14 @@ O atraso de cerca de 1 s é uma estimativa visual do desenvolvedor, não
 uma medição instrumentada ou garantia. O polling continua em 5 s após
 cada resposta nas telas alteradas. Não houve mudança de código nesta
 revisão documental. O benchmark sob carga permanece pendente.
+
+## Complemento de 08/12/2026
+
+API throughput V2 consolidada na main em 2d2fc92, implantação
+relatada bem-sucedida. Os benchmarks posteriores são documentados
+na API e no simulador: 100 dispositivos simulados e três leitores
+internos do overview, não três sessões HTTP/Electron reais. As metas
+de cadência foram excedidas nos cenários de filiais e falhas;
+não houve homologação comercial completa. Polling do Desktop não
+foi alterado durante a implementação do Terminal. Consultas MKM
+são sob demanda e não disparam novas coletas.

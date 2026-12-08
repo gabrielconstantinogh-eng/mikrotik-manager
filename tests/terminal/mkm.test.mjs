@@ -88,3 +88,24 @@ test('Incidentes permitem filtro por equipamento e preservam sintaxe global',asy
 test('MKM não executa vários comandos concatenados por espaços',async()=>{
   await assert.rejects(executeMkm('info 1 links 1 wireguard 1',{}),/um comando por vez/)
 })
+
+test('WireGuard preserva a idade BIGINT textual e oculta observações indisponíveis', async () => {
+  const items = [
+    {peer_id:'1',name:'zero',fresh:true,status:'active',handshake_age_seconds:'0'},
+    {peer_id:'2',name:'recent',fresh:true,status:'active',handshake_age_seconds:'65'},
+    {peer_id:'3',name:'old',fresh:true,status:'stale',handshake_age_seconds:181},
+    {peer_id:'4',name:'obsolete',fresh:false,status:'active',handshake_age_seconds:'999'},
+    {peer_id:'5',name:'disabled',fresh:true,status:'disabled',handshake_age_seconds:'999'},
+    {peer_id:'6',name:'never',fresh:true,status:'never_connected',handshake_age_seconds:'999'},
+    {peer_id:'7',name:'missing',fresh:true,status:'active',handshake_age_seconds:null},
+    {peer_id:'8',name:'invalid',fresh:true,status:'active',handshake_age_seconds:'-1'}
+  ]
+  const mock = {monitoring:{getWireGuard:async()=>({...listing,items})}}
+  const lines = (await executeMkm('wireguard 12',mock)).text.split('\n')
+  for (const [name,age] of [['zero','0s'],['recent','1min 5s'],['old','3min 1s'],['obsolete','—'],['disabled','—'],['never','—'],['missing','—'],['invalid','—']]) {
+    const row = lines.find(line => line.split(/\s+/)[1] === name)
+    assert.ok(row, name)
+    assert.ok(row.trimEnd().endsWith(age), row)
+  }
+  assert.doesNotMatch(lines.find(line=>line.includes('obsolete')),/active/)
+})
