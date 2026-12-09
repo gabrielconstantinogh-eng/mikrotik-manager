@@ -32,6 +32,7 @@ export function resolveSsh(equipment, portValue, {
   platform = process.platform, env = process.env, home = homedir(), canExecute = executable
 } = {}) {
   if (!equipment) throw new Error('Equipamento não encontrado.')
+  if (equipment.transport === 'isolated' || equipment.administrativeAccess === false) throw new Error('Equipamento gerenciado exige gateway administrativo.')
   const host = validateTarget(equipment.host)
   const username = validateSshUsername(equipment.username)
   const port = validatePort(portValue)

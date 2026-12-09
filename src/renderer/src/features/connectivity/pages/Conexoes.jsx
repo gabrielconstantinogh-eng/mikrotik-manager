@@ -241,9 +241,10 @@ function Conexoes() {
     <>
       <Header
         title="Conexões"
-        description="Acompanhe a disponibilidade dos seus equipamentos em tempo real."
+        description="Conexões diretas de equipamentos legados."
       />
 
+      <p className="mb-5 rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm text-slate-400">Equipamentos gerenciados não são consultados diretamente. No laboratório, todas as verificações diretas ficam suspensas até o gateway administrativo.</p>
       <section className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-3">
         <StatCard
           title="Total de equipamentos"

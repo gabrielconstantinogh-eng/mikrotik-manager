@@ -1,4 +1,5 @@
 import { ipcMain } from 'electron'
+import { API_ENVIRONMENT } from '../../shared/http/apiClient.js'
 
 import { checkEquipmentConnectivity } from './connectivityService.js'
 import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClient.js'
@@ -33,6 +34,7 @@ async function runWithConcurrency(items, limit, task) {
 
 export function registerConnectivityHandlers() {
   ipcMain.handle('connectivity:check', (_event, data) => {
+    if (API_ENVIRONMENT.name === 'lab') throw new Error('Conexão direta indisponível no laboratório.')
     if (!data || typeof data !== 'object') {
       throw new Error('Dados para verificação inválidos.')
     }
@@ -41,7 +43,8 @@ export function registerConnectivityHandlers() {
   })
 
   ipcMain.handle('connectivity:check-all', async () => {
-    const equipments = await authenticatedApiRequest('/equipments')
+    if (API_ENVIRONMENT.name === 'lab') return []
+    const equipments = (await authenticatedApiRequest('/equipments')).filter(item => item.transport !== 'isolated')
 
     return runWithConcurrency(
       equipments,

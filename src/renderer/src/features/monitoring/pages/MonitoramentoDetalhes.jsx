@@ -130,6 +130,7 @@ function MonitoramentoDetalhes() {
     refresh
   } = useMonitoringEquipment(id)
 
+  const lifecycleReadOnly = ['archived','isolating','unknown'].includes(equipment?.lifecycle_status)
   const resources = new Map(
     (equipment?.resources ?? []).map((metric) => [
       metric.metric_type,
@@ -221,6 +222,12 @@ function MonitoramentoDetalhes() {
       ]
     : []
 
+  if (equipment && lifecycleReadOnly) return <>
+    <Header title="Histórico do equipamento" description="Consulta de dados históricos; nenhuma coleta ou configuração ativa." />
+    <div className="mb-6 flex flex-wrap gap-4 text-sm"><Link to="/equipamentos" className="text-blue-400">Voltar aos equipamentos</Link><IncidentCenterLink to={`/monitoramento/incidentes?equipment_id=${encodeURIComponent(id)}`} className="text-blue-400">Incidentes históricos</IncidentCenterLink></div>
+    <section className="mb-6 rounded-xl border border-slate-800 bg-slate-900 p-5"><h2 className="text-lg font-semibold">{equipment.name}</h2><p className="mt-2 text-sm text-slate-400">{equipment.host} · Cadastro #{equipment.equipment_id}</p><p className="mt-2 text-sm text-amber-400">{equipment.lifecycle_status==='archived'?'Arquivado':equipment.lifecycle_status==='isolating'?'Isolamento solicitado':'Estado não confirmado'} · somente consulta</p>{error&&<p role="alert" className="mt-2 text-xs text-amber-300">{error}</p>}</section>
+    <MonitoringHistoryPanel key={id} equipmentId={id} equipment={equipment} anchorAt={equipment.last_success_at ?? equipment.as_of}/>
+  </>
   return (
     <>
       <Header

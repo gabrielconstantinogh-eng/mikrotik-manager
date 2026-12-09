@@ -1,4 +1,8 @@
-const API_BASE_URL = 'https://162.35.42.197'
+import { app } from 'electron'
+import { selectApiEnvironment } from './apiEnvironment.mjs'
+
+export const API_ENVIRONMENT = selectApiEnvironment(process.env.MKM_API_ENV, app.isPackaged)
+const API_BASE_URL = API_ENVIRONMENT.baseUrl
 
 export async function apiRequest(path, options = {}) {
   const { method = 'GET', body, accessToken } = options
@@ -21,6 +25,8 @@ export async function apiRequest(path, options = {}) {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
+      redirect: 'error',
+      signal: AbortSignal.timeout(45000),
       body: body !== undefined ? JSON.stringify(body) : undefined
     })
   } catch {

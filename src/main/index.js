@@ -1,5 +1,15 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
+import { mkdirSync } from 'node:fs'
+import { API_ENVIRONMENT } from './shared/http/apiClient.js'
+import { registerProvisioningHandlers, registerProvisioningWindow } from './modules/provisioning/provisioningHandlers.js'
+
+// Separate all app data before Electron is ready. No production refresh token in lab.
+if (API_ENVIRONMENT.name === 'lab') {
+  const profile = app.getPath('userData') + '-lab'
+  mkdirSync(profile, { recursive: true, mode: 0o700 })
+  app.setPath('userData', profile)
+}
 import { pathToFileURL } from 'node:url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -39,6 +49,7 @@ function createWindow() {
     ? process.env.ELECTRON_RENDERER_URL
     : pathToFileURL(join(__dirname, '../renderer/index.html')).href
   registerTerminalWindow(mainWindow.webContents, rendererUrl)
+  registerProvisioningWindow(mainWindow.webContents, rendererUrl)
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
@@ -58,7 +69,8 @@ app.whenReady().then(() => {
 
   //handlers
   try {
-    registerEquipmentHandlers() //inicializar CRUD de mikrotik
+    registerEquipmentHandlers() // Inventário, sem cadastro manual ou exclusão direta
+    registerProvisioningHandlers()
     registerConnectivityHandlers() //inicializar handler de check de conectividade
     registerWinBoxHandlers() //chamada para inicializar o handler de abertura do winbox
     registerAuthHandlers()

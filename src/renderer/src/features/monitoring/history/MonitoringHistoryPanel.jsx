@@ -58,11 +58,12 @@ function HistoryNetworkScope({ scope, ...props }) {
   )
 }
 
-function MonitoringHistoryPanel({ equipmentId, equipment }) {
+function MonitoringHistoryPanel({ equipmentId, equipment, anchorAt }) {
+  const historyAnchor=anchorAt ?? equipment.as_of
   const [scope, setScope] = useState('equipment')
   const [metricId, setMetricId] = useState('cpu_load')
   const [period, setPeriod] = useState('24h')
-  const [anchor, setAnchor] = useState(equipment.as_of)
+  const [anchor, setAnchor] = useState(historyAnchor)
   const [revision, setRevision] = useState(0)
   const metric = METRICS[scope].find((item) => item.id === metricId) ?? METRICS[scope][0]
   const windowRange = buildHistoryWindow(period, anchor)
@@ -73,7 +74,7 @@ function MonitoringHistoryPanel({ equipmentId, equipment }) {
   }
   function updatePeriod(value) {
     setPeriod(value)
-    setAnchor(equipment.as_of)
+    setAnchor(historyAnchor)
     setRevision((n) => n + 1)
   }
   return (
@@ -83,7 +84,7 @@ function MonitoringHistoryPanel({ equipmentId, equipment }) {
           <h3 className="flex items-center gap-3 text-lg font-semibold"><ChartNoAxesCombined size={22} className="text-blue-400" />Histórico de monitoramento</h3>
           <p className="mt-2 text-xs text-slate-500">Explore as séries temporais coletadas pela VPS.</p>
         </div>
-        <button type="button" onClick={() => { setAnchor(equipment.as_of); setRevision((n) => n + 1) }} className={buttonClass}><RefreshCw size={15} />Atualizar histórico</button>
+        <button type="button" onClick={() => { setAnchor(historyAnchor); setRevision((n) => n + 1) }} className={buttonClass}><RefreshCw size={15} />Atualizar histórico</button>
       </div>
       <div className="mb-5 rounded-xl border border-slate-800 bg-slate-900 p-5">
         <div className="mb-5 flex flex-wrap gap-2" aria-label="Período do histórico">
@@ -96,7 +97,7 @@ function MonitoringHistoryPanel({ equipmentId, equipment }) {
         {windowRange && <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4 text-xs text-slate-500"><span>{formatMonitoringDate(windowRange.from)} — {formatMonitoringDate(windowRange.to)}</span><span>Resolução: {{ raw: 'Bruta', '5m': '5 minutos', '1h': '1 hora' }[windowRange.resolution]}</span></div>}
       </div>
       {scope === 'equipment' ? <HistorySeries {...seriesProps} scope={scope} /> : <HistoryNetworkScope key={scope} {...seriesProps} scope={scope} />}
-      <p className="mt-5 text-xs leading-relaxed text-slate-500">Histórico consultado sob demanda. Os períodos usam o horário da última consulta do equipamento; agregações terminam no último intervalo completo. Dados históricos podem existir mesmo se o equipamento estiver offline.</p>
+      <p className="mt-5 text-xs leading-relaxed text-slate-500">Histórico consultado sob demanda. {anchorAt?'Os períodos usam a última coleta registrada do cadastro;':'Os períodos usam o horário da última consulta do equipamento;'} agregações terminam no último intervalo completo. Dados históricos podem existir mesmo se o equipamento estiver offline.</p>
     </section>
   )
 }

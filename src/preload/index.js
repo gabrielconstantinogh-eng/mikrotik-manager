@@ -8,6 +8,14 @@ function subscribe(channel, callback) {
 }
 
 const api = {
+  provisioning: {
+    environment: () => ipcRenderer.invoke('provisioning:environment'),
+    list: (offset) => ipcRenderer.invoke('provisioning:list', offset),
+    status: (id) => ipcRenderer.invoke('provisioning:status', id),
+    createExport: (data) => ipcRenderer.invoke('provisioning:create-export', data),
+    activate: (id) => ipcRenderer.invoke('provisioning:activate', id),
+    cancelUnused: (id) => ipcRenderer.invoke('provisioning:cancel-unused', id)
+  },
   terminal: {
     create: (options) => ipcRenderer.invoke('terminal:create', options),
     write: (id, data) => ipcRenderer.invoke('terminal:write', id, data),
@@ -50,11 +58,7 @@ const api = {
   equipment: {
     list: () => ipcRenderer.invoke('equipment:list'),
 
-    create: (data) => ipcRenderer.invoke('equipment:create', data),
-
-    update: (id, data) => ipcRenderer.invoke('equipment:update', id, data),
-
-    delete: (id) => ipcRenderer.invoke('equipment:delete', id)
+    update: (id, data) => ipcRenderer.invoke('equipment:update', id, data)
   },
 
   connectivity: {

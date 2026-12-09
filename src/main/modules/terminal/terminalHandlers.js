@@ -1,4 +1,5 @@
 import { ipcMain } from 'electron'
+import { API_ENVIRONMENT } from '../../shared/http/apiClient.js'
 import { MAX_TERMINAL_TABS } from '../../../shared/terminalLimits.mjs'
 import { resolveDiagnostic } from './diagnosticResolver.mjs'
 import { prepareSshLaunch } from './sshResolver.mjs'
@@ -86,6 +87,7 @@ export function registerTerminalHandlers() {
     }
     try {
       if (diagnostic != null && ssh != null) throw new Error('Selecione apenas um tipo de terminal.')
+      if (ssh != null && API_ENVIRONMENT.name === 'lab') throw new Error('SSH por cadastro depende do gateway administrativo.')
       const launch = ssh != null
         ? await prepareSshLaunch(ssh, authenticatedApiRequest)
         : diagnostic != null ? resolveDiagnostic(diagnostic) : undefined
