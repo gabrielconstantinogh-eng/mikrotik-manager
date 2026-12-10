@@ -1,0 +1,18 @@
+import { app } from 'electron'
+import { API_ENVIRONMENT } from '../../shared/http/apiClient.js'
+import { createManagedWinboxAccess } from './managedWinboxAccess.mjs'
+import { launchManagedWinbox } from './managedWinboxLaunch.mjs'
+import { openManagedWinboxTunnel } from './gatewayTunnelService.js'
+
+const access = createManagedWinboxAccess({
+  enabled: () => !app.isPackaged && API_ENVIRONMENT.name === 'lab' &&
+    process.env.MKM_GATEWAY_NATIVE_LAB === '1',
+  launch: (equipmentId, signal, onClose) => launchManagedWinbox({
+    environment: API_ENVIRONMENT, equipmentId, signal, onClose,
+    openTunnel: id => openManagedWinboxTunnel(id)
+  })
+})
+export const registerManagedWinboxWindow = access.registerWindow
+export const managedWinboxAuthorization = access.authorization
+export const openManagedWinbox = access.open
+export const revokeManagedWinboxAccess = access.revokeAll
