@@ -133,7 +133,17 @@ export function registerTerminalHandlers() {
   })
   for (const method of ['write', 'resize', 'ack', 'close']) {
     ipcMain.handle('terminal:' + method, (event, ...args) => {
-      const state = authorized(event)
+      const state = trusted(event)
+      // React unmount can request cleanup after logout already revoked
+      // the owner and closed every PTY/tunnel. A late close is a no-op.
+      // Never allow a foreign frame or a revoked window to affect a session.
+      if (!state.allowed) {
+        if (method === 'close') {
+          validateId(args[0])
+          return
+        }
+        throw new Error('Entre na aplicação antes de abrir um terminal.')
+      }
       if (method === 'close') {
         validateId(args[0])
         state.pending.get(args[0])?.controller.abort()
