@@ -14,6 +14,7 @@ export function createSessionGate() {
     return result
   }
   function run(expected, task) {
+    if (blocked || expected !== epoch) return Promise.reject(new Error('Autenticação em transição ou sessão encerrada.'))
     return enqueue(async () => {
       check(expected)
       if (blocked) throw new Error('Autenticação em transição.')
