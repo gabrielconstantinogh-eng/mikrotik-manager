@@ -246,3 +246,55 @@ ticket/pin do backend ao túnel SSH, gerenciar processo e vida
 da sessão, teste de servidor descartável com pin correto/incorreto,
 e somente depois ampliar escopo lab e homologar RouterOS físico.
 Nenhuma nova dependência ou alteração de runtime ativo.
+
+### Homologação 10.4B e integração 10.4C
+
+Linux Mint, commit 7f11d3a: 19 testes gateway aprovados, zero
+falhas/ignorados. Chaves RSA reais, helper de pin, configuração
+efetiva ssh -G, recusas e limpeza passaram. Não é prova de
+handshake SSH com servidor real.
+
+managedSshLaunch.mjs valida entrada estrita {equipmentId:'3',
+username}, ambiente lab exato e identidade humana; não aceita
+host, porta, senha, chave ou fingerprint fornecido pelo renderer.
+Solicita recibo autenticado antes de iniciar OpenSSH, pois o
+fingerprint público precisa estar disponível para verificar o host.
+Valida formato/expiração do ticket, access token e pin; abre listener
+loopback de uso único com o mesmo recibo/token, sem nova emissão.
+O prazo de 60 s continua contado desde emissão; cancelamento
+antes do claim pode deixar ticket não utilizado até expirar.
+A chamada HTTP atual não é abortável pelo adaptador, mas resultados
+tardios não devem abrir túnel após cancelamento. O serviço usa
+apiRequest com o mesmo token da emissão para redemption, sem
+retry/refresh automático nessa operação; sessão expirada deve
+ser recuperada pelo fluxo normal de autenticação.
+
+gatewayTunnelService mantém limite compartilhado de 16 túneis
+e preparações, abortados no logout/before-quit. Gerenciador PTY
+possui fechamento do transporte ao sair, fechar aba/janela,
+falhar spawn, exceder limites ou revogar; fechamento remoto
+solicita kill somente do PTY correspondente. Callback de sessão
+antiga não pode matar uma substituta de mesmo ID. Handler
+terminal:create admite managedSsh em modo lab não empacotado
+com MKM_GATEWAY_SSH_LAB=1, mutuamente exclusivo com ssh legado
+e diagnostic. Carrega node-pty antes da emissão do ticket,
+cancela preparações no fechamento da aba e revogação da janela,
+não repassa recibo ou token ao renderer. A autorização por
+janela existente permanece; revisão mais ampla de trocas de
+sessão/login concorrentes ainda pendente antes da promoção.
+
+Sete testes novos (gateway esperado 26), incluindo uso único,
+recusas, cancelamento tardio, falha de preparação/spawn, saída
+natural, fechamento de janela e fechamento remoto isolado.
+Executar em conjunto com tests/terminal/*.test.mjs para
+regressão do gerenciador existente. Fixtures simulam HTTP,
+túnel e PTY; não equivalem à execução Electron real nem
+handshake OpenSSH/RouterOS. Não há nova tela nem botão.
+Não habilitar flag SSH física agora: banco lab permanece 032
+e restrição WinBox, API ainda não entrega pin nesse ambiente.
+Próxima etapa: prova de handshake real, correta/errada identidade,
+preparação de conta/chave humana já autorizada, atualização
+controlada do lab para 033 e ampliação apenas para SSH no
+LAB-FINAL. Manter autenticação por chave local/agent; nenhuma
+senha ou chave de manutenção será armazenada/transferida pelo
+MKM. Sem nova dependência, implantação ou alteração do RouterOS.
