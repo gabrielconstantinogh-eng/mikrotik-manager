@@ -432,3 +432,15 @@ mudança em VPS ou RouterOS. Não liberar flags de provisionamento nem
 promover produção nesta rodada. Próximos: homologar a UI, fechar recibos
 SSH, revisar capacidades backend por protocolo em escala, completar
 desativação de credenciais legadas e etapa 10.6 de revogação física.
+
+### Correção de inicialização da interface 10.5A
+
+Mint commit 07095d2: 67/67 testes aprovados, git diff --check
+sem saída, Main e preload compilados. Renderer falhou no Vite
+por ausência da chave de abertura de Terminal.jsx, introduzida
+na refatoração do estado compartilhado. Corrigida no commit
+5a65cd2. Novo teste de sintaxe JSX usa o ESLint já instalado,
+sem dependências novas, para cobrir os cinco componentes de
+integração. Rodar somente esse teste e iniciar npm run dev;
+não repetir os 67 testes já aprovados nesta correção. A prova
+visual permanece pendente. Nenhuma mudança em VPS ou RouterOS.
