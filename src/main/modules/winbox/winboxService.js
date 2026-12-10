@@ -8,7 +8,7 @@ import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClien
 // Caminho temporário para os testes no Linux.
 const WINBOX_PATH = '/home/gabriel/Área de trabalho/WinBox'
 
-export async function openWinBox(equipmentId, onClose) {
+export async function openWinBox(equipmentId, onClose, ensureAuthorized) {
   const id = String(equipmentId)
 
   if (!/^[1-9]\d*$/.test(id)) {
@@ -22,6 +22,7 @@ export async function openWinBox(equipmentId, onClose) {
   }
 
   const args = await prepareLegacyWinboxArgs(id, authenticatedApiRequest)
+  ensureAuthorized()
   const sessionId = randomUUID()
 
   return new Promise((resolve, reject) => {
