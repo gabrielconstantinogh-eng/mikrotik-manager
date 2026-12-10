@@ -31,7 +31,10 @@ export function createTerminalSessionManager({ resolve = resolveShell } = {}) {
   function finish(session, kill, reason) {
     if (sessions.get(session.key) !== session) return
     sessions.delete(session.key)
-    for (const sub of session.subscriptions) sub.dispose()
+    for (const sub of session.subscriptions) {
+      try { sub.dispose() } catch {}
+    }
+    try { session.closeTransport?.() } catch {}
     if (kill) {
       try { session.pty.kill() } catch { /* processo já encerrado */ }
     }
@@ -45,39 +48,50 @@ export function createTerminalSessionManager({ resolve = resolveShell } = {}) {
 
   return {
     create(owner, { id, cols, rows }, spawn, launch) {
-      validateId(id)
-      validateSize(cols, rows)
-      if (sessions.has(key(owner, id))) {
-        throw new Error('Já existe uma sessão com este identificador.')
-      }
-      const ownerCount = [...sessions.values()].filter(s => s.owner === owner).length
-      if (ownerCount >= MAX_TERMINAL_TABS || sessions.size >= MAX_TERMINAL_SESSIONS) {
-        throw new Error('Limite de sessões atingido. Encerre um terminal antes de abrir outro.')
-      }
-      const shell = launch ?? resolve()
-      const pty = spawn(shell.file, shell.args, {
-        name: 'xterm-256color', cols, rows, cwd: shell.cwd, env: shell.env
-      })
-      const session = { key: key(owner, id), id, owner, pty, mode: shell.mode ?? 'local', pending: 0, paused: false, subscriptions: [] }
-      sessions.set(session.key, session)
       try {
-        session.subscriptions.push(pty.onData(data => {
-          if (sessions.get(session.key) !== session) return
-          session.pending += data.length
-          if (session.pending > MAX) {
-            finish(session, true, { reason: 'Limite de saída excedido.' })
-            return
+        validateId(id)
+        validateSize(cols, rows)
+        if (sessions.has(key(owner, id))) {
+          throw new Error('Já existe uma sessão com este identificador.')
+        }
+        const ownerCount = [...sessions.values()].filter(s => s.owner === owner).length
+        if (ownerCount >= MAX_TERMINAL_TABS || sessions.size >= MAX_TERMINAL_SESSIONS) {
+          throw new Error('Limite de sessões atingido. Encerre um terminal antes de abrir outro.')
+        }
+        const shell = launch ?? resolve()
+        const pty = spawn(shell.file, [...shell.args], {
+          name: 'xterm-256color', cols, rows, cwd: shell.cwd, env: shell.env
+        })
+        const session = { key: key(owner, id), id, owner, pty, mode: shell.mode ?? 'local', pending: 0, paused: false, subscriptions: [], closeTransport: shell.close }
+        sessions.set(session.key, session)
+        try {
+          session.subscriptions.push(pty.onData(data => {
+            if (sessions.get(session.key) !== session) return
+            session.pending += data.length
+            if (session.pending > MAX) {
+              finish(session, true, { reason: 'Limite de saída excedido.' })
+              return
+            }
+            if (!session.paused && session.pending >= HIGH) {
+              session.paused = true
+              pty.pause()
+            }
+            notify(owner, 'terminal:data', { id, data })
+          }))
+          session.subscriptions.push(pty.onExit(({ exitCode }) => finish(session, false, { exitCode })))
+          if (shell.closed) {
+            const remoteEnded = () => finish(session, true, { reason: 'Conexão administrativa encerrada.' })
+            void shell.closed.then(remoteEnded, remoteEnded)
           }
-          if (!session.paused && session.pending >= HIGH) {
-            session.paused = true
-            pty.pause()
-          }
-          notify(owner, 'terminal:data', { id, data })
-        }))
-        session.subscriptions.push(pty.onExit(({ exitCode }) => finish(session, false, { exitCode })))
-        return { id, shell: shell.label, mode: session.mode, command: shell.command }
+          return { id, shell: shell.label, mode: session.mode, command: shell.command }
+        } catch (error) {
+          finish(session, true)
+          throw error
+        }
       } catch (error) {
-        finish(session, true)
+        // Caller transfers ownership only when create succeeds. An
+        // idempotent managed launch also tolerates the inner cleanup.
+        try { launch?.close?.() } catch {}
         throw error
       }
     },
