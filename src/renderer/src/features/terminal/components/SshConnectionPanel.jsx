@@ -30,9 +30,10 @@ export default function SshConnectionPanel({ visible, disabled, onConnect, onMan
       setEquipments(data.filter(item => {
         if (!item?.id || typeof item.host !== 'string') return false
         if (connectionMode === 'managed-lab') return String(item.id) === '3' &&
-          item.transport === 'isolated' && String(item.reservationId) === '4'
+          item.transport === 'isolated' && item.lifecycleStatus === 'managed' && item.reservationId === '4'
         return connectionMode === 'legacy' && typeof item.username === 'string' &&
-          item.transport !== 'isolated' && item.administrativeAccess !== false
+          item.transport !== 'isolated' && item.administrativeAccess !== false && item.reservationId == null &&
+          (item.lifecycleStatus == null || item.lifecycleStatus === 'legacy')
       }).map(item => ({ id: String(item.id), name: String(item.name), host: item.host, username: item.username })))
     }).catch(() => {
       if (!cancelled) setError('Não foi possível carregar os equipamentos.')
