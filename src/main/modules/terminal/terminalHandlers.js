@@ -70,7 +70,16 @@ export function revokeAllTerminalAccess() {
   manager.closeAll()
 }
 
+function managedSshEnabled() {
+  return !app.isPackaged && API_ENVIRONMENT.name === 'lab' &&
+    process.platform === 'linux' && process.env.MKM_GATEWAY_SSH_LAB === '1'
+}
+
 export function registerTerminalHandlers() {
+  ipcMain.handle('terminal:connection-mode', event => {
+    authorized(event)
+    return API_ENVIRONMENT.name === 'lab' ? (managedSshEnabled() ? 'managed-lab' : 'disabled') : 'legacy'
+  })
   ipcMain.handle('terminal:create', async (event, options) => {
     const state = authorized(event)
     const { id, cols, rows, diagnostic, ssh, managedSsh } = options || {}
@@ -93,8 +102,7 @@ export function registerTerminalHandlers() {
         throw new Error('Selecione apenas um tipo de terminal.')
       }
       if (ssh != null && API_ENVIRONMENT.name === 'lab') throw new Error('SSH por cadastro depende do gateway administrativo.')
-      if (managedSsh != null && (app.isPackaged || API_ENVIRONMENT.name !== 'lab' ||
-          process.env.MKM_GATEWAY_SSH_LAB !== '1')) {
+      if (managedSsh != null && !managedSshEnabled()) {
         throw new Error('SSH gerenciado de laboratório não autorizado.')
       }
       // Load the native PTY before obtaining a 60-second SSH ticket.
