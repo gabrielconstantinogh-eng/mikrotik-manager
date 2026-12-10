@@ -57,3 +57,15 @@ worktree novo, será necessária instalação normal com scripts nativos.
 
 Próximo: túnel integrado com API/broker em lab, autenticação RouterOS
 para WinBox gerenciado, autorização IPC e integração de interface.
+
+## Homologação do túnel local
+
+Linux Mint, worktree separado, commit ea539ff: 7 testes aprovados,
+zero falhas, nenhum ignorado, git diff --check sem saída. Instalação
+npm ci --ignore-scripts concluída. npm reportou 13 vulnerabilidades
+(11 moderadas, 1 alta, 1 crítica). Comparação semântica dos lockfiles
+main e feature mostra apenas a inclusão de ws 8.23.0 e da dependência
+direta no pacote raiz; nenhuma dependência preexistente teve a versão
+alterada. Isso não identifica as origens dos alertas. Pendentes
+npm audit e npm audit --omit=dev com detalhes; não usar audit fix --force.
+Distribuição e promoção bloqueadas até revisar as vulnerabilidades.
