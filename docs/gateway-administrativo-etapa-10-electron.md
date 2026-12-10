@@ -358,3 +358,20 @@ Regressão anterior 59 aprovada; executar testes gateway/terminal
 conjuntos após atualização. A prova física por senha ainda está
 pendente, assim como migração do fluxo legado que armazena
 credenciais humanas e revisão de isolamento local.
+
+### Homologação física 10.4E
+
+10/12/2026: operador confirmou execução dos procedimentos VPS/Mint
+e conexão SSH por senha sem necessidade de gerar chave pessoal.
+Captura mostra prompt admin@LAB-MIKROTIK, RouterOS 7.22.2, aba
+SSH · LAB-FINAL e indicação SSH via gateway. API e9ff2d4 teve
+30/30 testes aprovados. Contagem final dos testes Mint após
+047ffe8 não foi fornecida; não inventar resultado.
+Fluxo principal 10.4 aprovado. Continuam pendentes recibos
+centrais SSH, revogação ativa física e prova negativa de pin
+em handshake completo. Próxima etapa 10.5: integrar WinBox
+e SSH à interface definitiva, remover dependência de DevTools,
+mostrar disponibilidade de acesso gerenciado de forma coerente
+com autorização backend. Não ampliar escopo físico atual
+nem introduzir senha/geração de chaves humanas; revisar
+armazenamento de credenciais legadas antes de distribuição.
