@@ -209,3 +209,40 @@ a decisão em todo o produto; não remover dados existentes nesta rodada.
 SSH gerenciado deverá seguir autenticação humana independente, sem
 chave de manutenção, com verificação estrita de identidade do host.
 Não distribuir antes da revisão das dependências de desenvolvimento.
+
+### Etapa 10.4B — preparador OpenSSH com pin estrito
+
+API commit 666b0c3 homologado em PostgreSQL descartável e sete
+testes Node. Lab físico ainda em 032, escopo somente WinBox.
+Novo pinnedSshLaunch.mjs, Linux/desenvolvimento lab/equipamento 3
+apenas, prepara argumentos de /usr/bin/ssh, sem spawn ou IPC.
+Destinatário exclusivamente 127.0.0.1:porta efêmera do túnel
+fornecido internamente. Usuário humano validado, recusa identidades
+mkm-maintenance e mkm-monitor. Pin SHA256 canônico proveniente
+do recibo autenticado SSH (integração pendente).
+HostKeyAlias estável por equipamento; KnownHostsCommand executa
+helper /bin/sh em diretório temporário 0700, arquivo 0600, contém
+somente política de identidade pública. Helper aceita ORDER sem
+chave e HOSTNAME somente com alias exato, tipo ssh-rsa e blob
+base64; calcula fingerprint com ssh-keygen real e devolve chave
+somente quando coincide com o pin. StrictHostKeyChecking=yes,
+arquivos known_hosts globais/do usuário excluídos desta consulta,
+sem TOFU, atualização automática, algoritmo SHA1 legado, DNS,
+configuração SSH externa, forwarding, proxy ou multiplexação.
+OpenSSH ainda valida a assinatura criptográfica do servidor.
+BatchMode=yes e publickey apenas: usa chaves humanas locais
+ou ssh-agent, sem senha ou prompt de passphrase nesta fase.
+Não concede permissões no roteador, não importa chave humana,
+não altera política SSH global nem usa chave de manutenção.
+close idempotente encerra túnel e tenta remover helper; fechamento
+remoto também limpa. Futuro gerenciador PTY deve chamar close
+em todos os caminhos, inclusive falha de spawn e revogação.
+Quatro testes novos exercitam chaves RSA reais, ssh -G, recusa
+de entradas e limpeza. Rodar node --test tests/gateway/*.test.mjs
+no Mint (esperados 19 aprovados). Testes ainda não executados no
+ambiente real: este preparador não constitui handshake SSH
+com servidor nem integração com a UI. Próxima etapa: integrar
+ticket/pin do backend ao túnel SSH, gerenciar processo e vida
+da sessão, teste de servidor descartável com pin correto/incorreto,
+e somente depois ampliar escopo lab e homologar RouterOS físico.
+Nenhuma nova dependência ou alteração de runtime ativo.
