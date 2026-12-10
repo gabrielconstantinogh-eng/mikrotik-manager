@@ -1,6 +1,6 @@
 # Etapa 10 — Gateway administrativo: fechamento do Desktop
 
-**Data:** 10/12/2026. **Estado:** cenários 10.1–10.6 homologados em laboratório, regressão 10.7 pendente. Não é lançamento comercial.
+**Data:** 10/12/2026. **Estado:** cenários 10.1–10.6 homologados em laboratório, regressão 10.7 automatizada aprovada; confirmação pontual do logout pendente. Não é lançamento comercial.
 
 ## Entregas
 
@@ -31,3 +31,30 @@ No worktree Mint, fechar aplicativo anterior, atualizar branch, confirmar HEAD r
 Acesso gerenciado físico apenas LAB-FINAL id 3/reserva 4 em Linux/dev/lab, caminho do WinBox fixo para o ambiente do operador. Não é suporte multiplataforma. Sem fallback direto em lab. Gate ainda depende de estação confiável: outro processo local pode disputar listener loopback; WinBox não tem pin de host independente do MKM. Senha SSH digitada passa por PTY/IPC em memória; cache nativo externo deve ser tratado pelo operador. Legado direto fora de lab não possui revogação central. Revisar dependências (auditoria anterior registrou 13 alertas de desenvolvimento, zero em omit=dev; não equivale a estado atual), empacotamento, segurança local, escopo real, observabilidade e revisão de credenciais/backup históricos antes da promoção. Não habilitar flags de produção por este merge.
 
 Regressão final ainda não executada; atualizar recibos e documentação após evidência.
+
+## Regressão final do Mint — evidências recebidas em 10/12/2026
+
+O operador informou atualização sem novos commits (Already up to date;
+HEAD remoto do PR naquele momento c36c4c317d57afab34d46b92d5b7793788cc95bc).
+Suíte completa: 97/97 aprovados, zero falhas, cancelamentos ou skips.
+Main e preload compilados, servidor renderer e Electron iniciados em
+modo dev. Capturas mostram Dashboard com um equipamento operacional
+online e zero incidentes ativos; inventário com LAB-FINAL gerenciado
+e LAB-ELECTRON arquivado; Conexões com LAB-FINAL online e botões
+habilitados, LAB-ELECTRON sem dados e botões desabilitados; Monitoramento
+online com coleta pela VPS; Terminal inicial sem sessões; Minha VPS
+com acesso restrito. O código da rota GET /vps/status exige allowlist
+VPS_STATUS_USER_IDS e retorna 403 quando usuário não autorizado.
+A tela de restrição é coerente com essa política; não alterar a allowlist
+para esta homologação.
+
+Regressão da API aprovada em 8bc8436, recibo 19 conferido, documentação
+b01762e. Somados, 613 testes Node aprovados nos dois repositórios
+(516 API + 97 Desktop; 8 skips API). Runtime/SQL adicionais separados.
+
+As capturas não comprovam nova sessão SSH seguida de logout, e a saída
+termina na inicialização do Electron. Falta somente confirmar com o
+operador o resultado específico da correção aecbc05: abrir SSH,
+efetuar logout com sessão aberta, conferir encerramento e ausência
+do log terminal:close. Não repetir suíte, VPS ou provas físicas
+anteriores. Ambos PRs permanecem em rascunho até essa confirmação.
