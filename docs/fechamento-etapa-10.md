@@ -1,6 +1,6 @@
 # Etapa 10 — Gateway administrativo: fechamento do Desktop
 
-**Data:** 10/12/2026. **Estado:** cenários 10.1–10.6 homologados em laboratório, regressão 10.7 automatizada aprovada; confirmação pontual do logout pendente. Não é lançamento comercial.
+**Data:** 10/12/2026. **Estado:** cenários 10.1–10.6 homologados em laboratório, regressão 10.7 aprovada no escopo de laboratório. Não é lançamento comercial.
 
 ## Entregas
 
@@ -58,3 +58,16 @@ operador o resultado específico da correção aecbc05: abrir SSH,
 efetuar logout com sessão aberta, conferir encerramento e ausência
 do log terminal:close. Não repetir suíte, VPS ou provas físicas
 anteriores. Ambos PRs permanecem em rascunho até essa confirmação.
+
+### Confirmação final do logout
+
+Em 10/12/2026, após a regressão completa de 97/97 casos e a
+inspeção visual, o operador confirmou que o erro terminal:close
+não reapareceu na verificação solicitada de logout com SSH aberto.
+O terminal permaneceu sem novo erro após "starting electron app...".
+A prova física anterior de encerramento dos sockets continua sendo
+a evidência de transporte; nesta confirmação não foram coletados
+novos recibos SQL. Correção aecbc05 aceita. Não há novos testes
+obrigatórios para o merge de laboratório. Revisão funcional
+homologada c36c4c317d57afab34d46b92d5b7793788cc95bc; comparação
+com 038ab1b confirmou apenas documentação alterada.
