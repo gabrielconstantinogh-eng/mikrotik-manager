@@ -23,7 +23,7 @@ export async function launchManagedWinbox({
     if (ended) return
     ended = true
     signal?.removeEventListener('abort', abort)
-    tunnel?.close()
+    try { tunnel?.close() } catch {}
     if (child && child.exitCode === null && child.signalCode === null) {
       try { child.kill('SIGTERM') } catch {}
     }
@@ -34,7 +34,7 @@ export async function launchManagedWinbox({
   try {
     tunnel = await openTunnel(equipmentId)
     if (ended || signal?.aborted) {
-      tunnel?.close()
+      try { tunnel?.close() } catch {}
       throw new Error('GATEWAY_NATIVE_CANCELLED')
     }
     if (tunnel?.host !== '127.0.0.1' || !Number.isInteger(tunnel.port) ||
