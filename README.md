@@ -2,7 +2,7 @@
 
 Aplicação desktop para gerenciamento e monitoramento centralizado de equipamentos MikroTik. Desenvolvida com Electron e React, integra a operação dos técnicos a uma API REST autenticada, hospedada em uma VPS Ubuntu com PostgreSQL.
 
-**Marco de desenvolvimento (10/12/2026):** Gateway administrativo WinBox/SSH — etapas 10.1–10.6 homologadas nos cenários previstos em laboratório físico RouterOS 7.22.2 e Linux Mint. Regressão final 10.7 pendente. Não corresponde a implantação em produção, lançamento comercial ou homologação multiplataforma.
+**Marco de desenvolvimento (10/12/2026):** Gateway administrativo WinBox/SSH — etapas 10.1–10.6 homologadas nos cenários previstos em laboratório físico RouterOS 7.22.2 e Linux Mint. Regressão final 10.7 aprovada (97/97 testes Desktop, zero falhas/skips; API 516/524, zero falhas, oito skips opt-in). Não corresponde a implantação em produção, lançamento comercial ou homologação multiplataforma.
 
 ## Visão geral
 
@@ -179,4 +179,4 @@ Repositório do backend: [mikrotik-manager-api](https://github.com/gabrielconsta
 
 ## Próximas fases
 
-Retomar as demais páginas do Desktop rumo ao MVP interno e, posteriormente, homologar Windows, empacotamento, segurança, auditoria SSH, isolamento WAN, armazenamento anual e distribuição. O merge da Etapa 10 depende da regressão final. Implantação em produção e distribuição permanecem separadas.
+Retomar as demais páginas do Desktop rumo ao MVP interno e, posteriormente, homologar Windows, empacotamento, segurança, auditoria SSH, isolamento WAN, armazenamento anual e distribuição. A regressão final da Etapa 10 foi aprovada no laboratório. Implantação em produção e distribuição permanecem separadas.
