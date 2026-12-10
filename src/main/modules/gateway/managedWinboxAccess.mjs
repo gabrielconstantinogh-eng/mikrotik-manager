@@ -75,11 +75,20 @@ export function createManagedWinboxAccess({ launch, enabled } = {}) {
       throw new Error('Não foi possível abrir o WinBox de laboratório.')
     }
   }
-  function available(event) {
+  function requireAuthorization(event) {
     const state=trusted(event)
-    return state.allowed && enabled() === true
+    const epoch=state.epoch
+    const check=()=>{
+      if (trusted(event)!==state || !state.allowed || state.epoch!==epoch) throw new Error('Sessão WinBox não autorizada.')
+    }
+    check()
+    return check
   }
-  return {registerWindow,authorization,open,available,revokeAll(){
+  function available(event) {
+    requireAuthorization(event)
+    return enabled() === true
+  }
+  return {registerWindow,authorization,open,available,requireAuthorization,revokeAll(){
     for(const state of windows.values()) revoke(state)
   }}
 }
