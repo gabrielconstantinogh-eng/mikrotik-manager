@@ -375,3 +375,60 @@ mostrar disponibilidade de acesso gerenciado de forma coerente
 com autorização backend. Não ampliar escopo físico atual
 nem introduzir senha/geração de chaves humanas; revisar
 armazenamento de credenciais legadas antes de distribuição.
+
+### Etapa 10.5A — integração da página Conexões
+
+Conexoes.jsx passa a listar o inventário completo por equipment:list,
+em vez de depender da lista de probes diretos (vazia em lab). Modos
+WinBox/SSH são consultados por IPC autenticado, sem emitir tickets.
+connectionCards.mjs separa estado do monitoramento, escopo local e
+autorização efetiva: apenas equipamento 3/reserva 4, transport isolated,
+lifecycleStatus managed, flags individuais, Linux/dev/lab. A UI não
+interpreta administrativeAccess=false (bloqueio de acesso direto) como
+permissão de conexão direta nem como negação do gateway. A emissão/claim
+no backend continua sendo a autoridade final. Não há fallback direto.
+Arquivados, isolando, desconhecidos e fora do escopo não abrem gateway.
+
+Para gerenciados, utiliza último estado do monitoramento persistido
+(overview, primeira página de até 100 itens). Observação online/offline
+somente com host correspondente, enabled=true e last_check_at até 120s
+antes de as_of; ausente, inválida, fora da página, desabilitada ou antiga
+fica SEM DADOS, não OFFLINE. Isso não mede portas administrativas nem
+garante autorização. A consulta não dispara coleta. Limite conservador
+de frescor e página inicial são decisões provisórias para o lab; futura
+escala requer paginação/coerência de estado com polling configurável.
+Probes diretos de legado permanecem fora do lab, filtrando reservas,
+transport isolated, lifecycle divergente e administrativeAccess=false.
+Erro de inventário/modos invalida cartões para abertura; falha de
+observação deixa status desconhecido. Busca e atualização a cada 30s.
+
+Botão WinBox gerenciado invoca o handler existente, sem DevTools;
+resultado IPC success significa abertura do cliente, não login.
+Botão SSH abre formulário de usuário humano no cartão e, mediante
+confirmação, navega para /terminal e adiciona aba no mesmo reducer.
+MainLayout possui o estado das abas e fornece callback via Outlet
+context; Terminal permanece montado, limite 6 mantido, abas anteriores
+preservadas. Nenhuma senha, ticket ou destino escolhido pelo usuário
+é incluído em URL/estado do roteador React. O OpenSSH já homologado
+solicita a senha no PTY e mantém pin estrito. Painel SSH existente
+também exige ciclo de vida managed para o modo gerenciado.
+
+Legado: WinBox deixa de consultar /equipments/:id/credentials e
+passa a buscar somente metadados /equipments/:id, validar id/host/porta
+e enviar exclusivamente endpoint ao binário nativo. Recusa gerenciado
+e revalida autorização da janela imediatamente antes do spawn.
+O acesso direto legado permanece restrito ao ambiente não lab, não é
+gateway e ainda não tem revogação central do processo detached.
+Não apagar senha legada do banco: ainda é necessário revisar consumidores
+do monitoramento e API, migrar credenciais técnicas e planejar expurgo
+controlado, inclusive backups. O endpoint antigo da API não foi removido
+nesta fase. Autenticação e autorização RouterOS continuam independentes.
+
+Sete testes novos: seis para modelo de cartões, formação de pedido SSH,
+abas e lançamento legado sem senha, mais um de capacidade/autorização
+WinBox. Esperados 67 testes gateway+terminal (60 anteriores + 7);
+execução e validação visual ainda pendentes. Sem dependência, migration,
+mudança em VPS ou RouterOS. Não liberar flags de provisionamento nem
+promover produção nesta rodada. Próximos: homologar a UI, fechar recibos
+SSH, revisar capacidades backend por protocolo em escala, completar
+desativação de credenciais legadas e etapa 10.6 de revogação física.
