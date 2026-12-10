@@ -4,13 +4,13 @@ import { Terminal as Xterm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 
-export default function TerminalEmulator({ onStatus, visible, clearVersion, diagnostic, ssh }) {
+export default function TerminalEmulator({ onStatus, visible, clearVersion, diagnostic, ssh, managedSsh }) {
   const host = useRef(null)
   const status = useRef(onStatus)
   const visibility = useRef(visible)
   const controls = useRef(null)
   const lastClear = useRef(clearVersion)
-  const launch = useRef({ diagnostic, ssh })
+  const launch = useRef({ diagnostic, ssh, managedSsh })
 
   useEffect(() => { status.current = onStatus }, [onStatus])
 
@@ -89,6 +89,7 @@ export default function TerminalEmulator({ onStatus, visible, clearVersion, diag
       if (disposed) return
       try {
         if (visibility.current && host.current?.clientWidth && host.current?.clientHeight) fit.fit()
+        if (launch.current.managedSsh) terminal.writeln('[SSH] Gateway: a identidade do servidor será verificada por pin. Digite sua senha quando o SSH solicitar; a entrada não será exibida. Se usar chave pessoal, mantenha-a autorizada no roteador.\r\n')
         if (launch.current.ssh) terminal.writeln('[SSH] Confira a identidade do equipamento antes de confirmar uma chave nova.\r\n')
         requested = true
         const result = await api.create({ id, cols: terminal.cols, rows: terminal.rows, ...launch.current })

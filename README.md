@@ -2,7 +2,7 @@
 
 Aplicação desktop para gerenciamento e monitoramento centralizado de equipamentos MikroTik. Desenvolvida com Electron e React, integra a operação dos técnicos a uma API REST autenticada, hospedada em uma VPS Ubuntu com PostgreSQL.
 
-**Marco de desenvolvimento (08/12/2026):** Terminal híbrido v1 — cinco etapas implementadas, validação funcional no Linux Mint e consolidação na branch `feature/integrated-terminal`. Suíte consolidada homologada: 40/40 testes aprovados. Não corresponde a lançamento comercial ou homologação multiplataforma.
+**Marco de desenvolvimento (10/12/2026):** Gateway administrativo WinBox/SSH — etapas 10.1–10.6 homologadas nos cenários previstos em laboratório físico RouterOS 7.22.2 e Linux Mint. Regressão final 10.7 aprovada (97/97 testes Desktop, zero falhas/skips; API 516/524, zero falhas, oito skips opt-in). Não corresponde a implantação em produção, lançamento comercial ou homologação multiplataforma.
 
 ## Visão geral
 
@@ -13,8 +13,8 @@ O projeto nasceu para facilitar o cadastro de roteadores, a verificação de con
 | Área | Funcionalidades |
 |---|---|
 | Autenticação | Login, restauração da sessão, renovação de tokens e logout. |
-| Equipamentos | Cadastro, consulta, edição e exclusão de equipamentos; favoritos. |
-| Conexões | Verificação local de conectividade e porta WinBox; abertura automatizada do WinBox. |
+| Equipamentos | Inventário, edição de metadados, favoritos e provisionamento/desprovisionamento controlados no laboratório. |
+| Conexões | Acesso WinBox e SSH gerenciado no laboratório; estado do monitoramento da VPS. Legado direto separado, sem login automático. |
 | Dashboard | Indicadores globais, distribuição de estados, equipamentos que exigem atenção, incidentes ativos e recentes. |
 | Monitoramento | Overview paginado, pesquisa na página, detalhes individuais e atualização periódica. |
 | Recursos | CPU, memória RAM, armazenamento e uptime. |
@@ -41,13 +41,17 @@ flowchart TD
     ME[Monitoring Engine] --> DB
     ME -->|RouterOS REST HTTPS via WireGuard| MT[MikroTiks]
     RE[Retention Engine] --> DB
-    M -->|VPN e conectividade local| MT
+    M -->|Legado: acesso direto fora do lab| MT
     M --> W[WinBox local]
     M --> PTY[Node-PTY: shell, diagnóstico, OpenSSH]
-    PTY -->|SSH via VPN| MT
+    W --> L[Listener loopback temporário]
+    PTY --> L
+    L -->|Gateway: stream autenticado| A
+    A -->|Socket Unix| B[Broker isolado + guard]
+    B -->|WireGuard: TCP 8291 ou 22| MT
 ```
 
-O Desktop não acessa diretamente o PostgreSQL. O motor de monitoramento é executado na VPS, portanto a coleta não depende de o aplicativo estar aberto. A tela Conexões verifica o acesso a partir da estação do técnico; a tela Monitoramento reflete a perspectiva da VPS. Esses estados podem divergir legitimamente.
+O Desktop não acessa diretamente o PostgreSQL. O motor de monitoramento é executado na VPS, portanto a coleta não depende de o aplicativo estar aberto. No legado, Conexões verifica a perspectiva da estação; para gerenciados exibe a última observação da VPS (não é teste de porta nem autorização). A API decide a emissão do ticket e o broker revalida o acesso. As conexões administrativas e a coleta REST são independentes.
 
 - **Desktop:** Electron, React, Electron Vite, React Router (HashRouter), Tailwind CSS, Lucide React, Recharts, Xterm.js, FitAddon, Node-PTY e JavaScript.
 - **Servidor:** Node.js, Fastify, PostgreSQL, Nginx, systemd e integração RouterOS REST HTTPS.
@@ -133,14 +137,14 @@ MKM CLI: `help`, `devices [página]`, `status`, `info ID`, `ping ID`, `trace ID`
 
 ## Segurança e limitações
 
-As requisições autenticadas passam pelo Main Process; o renderer utiliza métodos específicos do preload. O servidor valida os tokens e mantém sessões revogáveis. Credenciais dos equipamentos são armazenadas com criptografia no backend; a senha REST existente nunca é devolvida pela leitura de configurações. A sessão desktop utiliza Electron `safeStorage` no código-base publicado. Esses controles não substituem uma auditoria integral de segurança.
+As requisições autenticadas passam pelo Main Process; o renderer utiliza métodos específicos do preload. O servidor valida os tokens e mantém sessões revogáveis. Credenciais técnicas REST permanecem criptografadas no backend e a senha nunca é devolvida pela leitura de configurações. O gateway não cadastra ou recupera senhas humanas do RouterOS; a migration 034 impede armazená-las nos campos antigos do inventário. Produção ainda não recebeu essa migration. A sessão desktop utiliza Electron `safeStorage` no código-base publicado. Esses controles não substituem uma auditoria integral de segurança.
 
 - O estado UP de uma interface não comprova a disponibilidade de seu provedor. A sondagem WAN permanece diagnóstica enquanto o isolamento multi-WAN não estiver homologado.
 - Um handshake antigo não prova que um túnel WireGuard esteja indisponível.
 - O percentual online do Dashboard é uma proporção instantânea sobre todos os equipamentos cadastrados, não SLA.
 - Alertas por interface não significam envio de notificações Telegram nesta versão.
-- O WinBox iniciado por argumentos de processo pode expor credenciais a observadores locais com permissões suficientes; ocultar a janela do terminal não elimina esse risco.
-- Terminal local usa permissões do usuário e não é sandbox. Não salva entrada/saída em disco; processos desacoplados podem sobreviver. SSH manual passa pelo Renderer/IPC, sem auditoria central de sessão; confirme fingerprints por fonte confiável. Não habilite SSH público nem aceite chaves alteradas automaticamente.
+- O launcher WinBox transmite somente o endereço ao processo nativo; autenticação humana ocorre no próprio WinBox. O cache do cliente nativo e a segurança da estação são responsabilidades separadas. O listener loopback não autentica o processo local que se conecta primeiro; WinBox não possui pin de host independente implementado pelo MKM.
+- Terminal local usa permissões do usuário e não é sandbox. Não salva entrada/saída em disco; processos desacoplados podem sobreviver. SSH manual legado passa pelo Renderer/IPC; SSH gerenciado exige pin RSA previamente verificado e possui auditoria central de transporte (não de comandos). A senha interativa passa pelo PTY/IPC em memória e não é intencionalmente persistida pelo MKM. Não habilite SSH público nem aceite chaves alteradas automaticamente.
 - O backend foi testado com 100 equipamentos simulados e retenção de mais de um milhão de registros, com ressalvas de cadência, WAN isolada e dimensionamento anual. Não equivale a homologação comercial ou de desempenho do Electron em escala. Auditoria completa e distribuição comercial continuam pendentes.
 
 ## Validação do marco
@@ -158,6 +162,8 @@ Os testes puros não substituem validação da UI, empacotamento, segurança ou 
 
 ## Documentação
 
+- [Gateway administrativo — Etapa 10](docs/gateway-administrativo-etapa-10-electron.md)
+- [Fechamento da Etapa 10 — regressão e limites](docs/fechamento-etapa-10.md)
 - [Arquitetura do Desktop](docs/arquitetura-desktop.md)
 - [Integração da API de monitoramento](docs/integracao-api-monitoramento.md)
 - [Minha VPS](docs/integracao-minha-vps.md)
@@ -169,8 +175,8 @@ Os testes puros não substituem validação da UI, empacotamento, segurança ou 
 - [Diário de 29/11/2026 — migração do SQLite](docs/diario-dev-29-11-2026.md)
 - Diários anteriores na pasta `docs/`.
 
-Repositório do backend: [mikrotik-manager-api](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-api). Referência atual do backend: `2d2fc92b39616c3d2fc37e46edd82b17fbdf66f8` (main). O repositório [mikrotik-manager-simulator](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-simulator) contém os benchmarks.
+Repositório do backend: [mikrotik-manager-api](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-api). Referência histórica anterior ao provisionamento: `2d2fc92`. A Etapa 10 usa a branch `feature/administrative-gateway` do backend até o merge homologado. O repositório [mikrotik-manager-simulator](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-simulator) contém os benchmarks.
 
 ## Próximas fases
 
-Retomar as demais páginas do Desktop rumo ao MVP interno e, posteriormente, homologar Windows, empacotamento, segurança, auditoria SSH, isolamento WAN, armazenamento anual e distribuição. A main do Desktop permanece preservada até decisão explícita de integração do MVP.
+Retomar as demais páginas do Desktop rumo ao MVP interno e, posteriormente, homologar Windows, empacotamento, segurança, auditoria SSH, isolamento WAN, armazenamento anual e distribuição. A regressão final da Etapa 10 foi aprovada no laboratório. Implantação em produção e distribuição permanecem separadas.

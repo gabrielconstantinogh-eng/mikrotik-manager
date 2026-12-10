@@ -21,6 +21,7 @@ const api = {
     exportCleanup: id => ipcRenderer.invoke('provisioning:cleanup-export', id)
   },
   terminal: {
+    connectionMode: () => ipcRenderer.invoke('terminal:connection-mode'),
     create: (options) => ipcRenderer.invoke('terminal:create', options),
     write: (id, data) => ipcRenderer.invoke('terminal:write', id, data),
     resize: (id, cols, rows) => ipcRenderer.invoke('terminal:resize', id, cols, rows),
@@ -72,6 +73,7 @@ const api = {
   },
 
   winbox: {
+    connectionMode: () => ipcRenderer.invoke('winbox:connection-mode'),
     open: (equipmentId) => ipcRenderer.invoke('winbox:open', equipmentId),
 
     onClosed: (callback) => {

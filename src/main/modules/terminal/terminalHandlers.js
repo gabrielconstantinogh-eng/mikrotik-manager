@@ -1,4 +1,5 @@
-import { ipcMain } from 'electron'
+import { app, ipcMain } from 'electron'
+import { openManagedSshLaunch } from '../gateway/gatewayTunnelService.js'
 import { API_ENVIRONMENT } from '../../shared/http/apiClient.js'
 import { MAX_TERMINAL_TABS } from '../../../shared/terminalLimits.mjs'
 import { resolveDiagnostic } from './diagnosticResolver.mjs'
@@ -17,7 +18,7 @@ function trusted(event) {
   const owner = event.sender
   const state = windows.get(owner.id)
   const frame = event.senderFrame
-  if (!state || owner.isDestroyed() || !frame || frame.parent !== null ||
+  if (!state || state.owner !== owner || owner.isDestroyed() || !frame || frame.parent !== null ||
       withoutHash(frame.url) !== state.url) {
     throw new Error('Origem do terminal não autorizada.')
   }
@@ -33,6 +34,7 @@ function authorized(event) {
 function revoke(owner, state) {
   state.allowed = false
   state.epoch++
+  for (const pending of state.pending.values()) pending.controller.abort()
   state.pending.clear()
   manager.closeOwner(owner)
 }
@@ -53,8 +55,7 @@ export function registerTerminalWindow(owner, url) {
 }
 
 export function terminalAuthorization(event) {
-  let state
-  try { state = trusted(event) } catch { return () => {} }
+  const state = trusted(event)
   const epoch = state.epoch
   return user => {
     if (state.epoch !== epoch || state.owner.isDestroyed()) return
@@ -68,29 +69,42 @@ export function revokeAllTerminalAccess() {
   manager.closeAll()
 }
 
+function managedSshEnabled() {
+  return !app.isPackaged && API_ENVIRONMENT.name === 'lab' &&
+    process.platform === 'linux' && process.env.MKM_GATEWAY_SSH_LAB === '1'
+}
+
 export function registerTerminalHandlers() {
+  ipcMain.handle('terminal:connection-mode', event => {
+    authorized(event)
+    return API_ENVIRONMENT.name === 'lab' ? (managedSshEnabled() ? 'managed-lab' : 'disabled') : 'legacy'
+  })
   ipcMain.handle('terminal:create', async (event, options) => {
     const state = authorized(event)
-    const { id, cols, rows, diagnostic, ssh } = options || {}
+    const { id, cols, rows, diagnostic, ssh, managedSsh } = options || {}
     validateId(id)
     validateSize(cols, rows)
     const epoch = state.epoch
     if (state.pending.has(id) || state.pending.size >= MAX_TERMINAL_TABS) {
       throw new Error('Limite de inicializações de terminal atingido.')
     }
-    const ticket = {}
+    const ticket = { controller: new AbortController() }
     state.pending.set(id, ticket)
     const ensurePending = () => {
       if (authorized(event) !== state || state.epoch !== epoch || state.pending.get(id) !== ticket) {
         throw new Error('Sessão encerrada.')
       }
     }
+    let launch, transferred = false
     try {
-      if (diagnostic != null && ssh != null) throw new Error('Selecione apenas um tipo de terminal.')
+      if ([diagnostic, ssh, managedSsh].filter(value => value != null).length > 1) {
+        throw new Error('Selecione apenas um tipo de terminal.')
+      }
       if (ssh != null && API_ENVIRONMENT.name === 'lab') throw new Error('SSH por cadastro depende do gateway administrativo.')
-      const launch = ssh != null
-        ? await prepareSshLaunch(ssh, authenticatedApiRequest)
-        : diagnostic != null ? resolveDiagnostic(diagnostic) : undefined
+      if (managedSsh != null && !managedSshEnabled()) {
+        throw new Error('SSH gerenciado de laboratório não autorizado.')
+      }
+      // Load the native PTY before obtaining a 60-second SSH ticket.
       ensurePending()
       let spawn
       try {
@@ -101,16 +115,38 @@ export function registerTerminalHandlers() {
         throw new Error('Node-PTY indisponível. Verifique a instalação e a recompilação para Electron.')
       }
       ensurePending()
-      return manager.create(event.sender, { id, cols, rows }, spawn, launch)
+      launch = managedSsh != null
+        ? await openManagedSshLaunch(managedSsh, ticket.controller.signal)
+        : ssh != null ? await prepareSshLaunch(ssh, authenticatedApiRequest)
+        : diagnostic != null ? resolveDiagnostic(diagnostic) : undefined
+      ensurePending()
+      const result = manager.create(event.sender, { id, cols, rows }, spawn, launch)
+      transferred = true
+      return result
     } finally {
+      if (!transferred) {
+        ticket.controller.abort()
+        try { launch?.close?.() } catch {}
+      }
       if (state.pending.get(id) === ticket) state.pending.delete(id)
     }
   })
   for (const method of ['write', 'resize', 'ack', 'close']) {
     ipcMain.handle('terminal:' + method, (event, ...args) => {
-      const state = authorized(event)
+      const state = trusted(event)
+      // React unmount can request cleanup after logout already revoked
+      // the owner and closed every PTY/tunnel. A late close is a no-op.
+      // Never allow a foreign frame or a revoked window to affect a session.
+      if (!state.allowed) {
+        if (method === 'close') {
+          validateId(args[0])
+          return
+        }
+        throw new Error('Entre na aplicação antes de abrir um terminal.')
+      }
       if (method === 'close') {
         validateId(args[0])
+        state.pending.get(args[0])?.controller.abort()
         state.pending.delete(args[0])
       }
       manager[method](event.sender, ...args)

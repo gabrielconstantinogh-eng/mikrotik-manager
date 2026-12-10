@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useReducer, useState } from 'react'
+import { useState } from 'react'
 import { TerminalIcon, Plus, Maximize2, Minimize2, Trash2, Eraser } from 'lucide-react'
 import Header from '../../../shared/components/Header.jsx'
 import TerminalEmulator from '../components/TerminalEmulator.jsx'
@@ -7,14 +7,13 @@ import TerminalTabs from '../components/TerminalTabs.jsx'
 import QuickDiagnostics from '../components/QuickDiagnostics.jsx'
 import SshConnectionPanel from '../components/SshConnectionPanel.jsx'
 import MkmConsole from '../components/MkmConsole.jsx'
-import { initialTerminalState, terminalReducer, tabLabel } from '../utils/terminalState.mjs'
+import { tabLabel } from '../utils/terminalState.mjs'
 import { MAX_TERMINAL_TABS } from '../../../../../shared/terminalLimits.mjs'
 
 const labels = { starting: 'Iniciando', active: 'Sessão ativa', closed: 'Sessão encerrada', error: 'Erro na sessão' }
 const actionClass = 'flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40'
 
-export default function Terminal({ visible }) {
-  const [state, dispatch] = useReducer(terminalReducer, undefined, initialTerminalState)
+export default function Terminal({ visible, state, dispatch }) {
   const [expanded, setExpanded] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
   const active = state.tabs.find(tab => tab.id === state.activeId)
@@ -23,6 +22,7 @@ export default function Terminal({ visible }) {
   const add = () => dispatch({ type: 'add', id: crypto.randomUUID() })
   const runDiagnostic = (diagnostic, name) => dispatch({ type: 'add', id: crypto.randomUUID(), diagnostic, name })
   const connectSsh = (ssh, name) => dispatch({ type: 'add', id: crypto.randomUUID(), ssh, name })
+  const connectManagedSsh = (managedSsh, name) => dispatch({ type: 'add', id: crypto.randomUUID(), managedSsh, name })
 
   function openMkm() {
     const existing = state.tabs.find(tab => tab.mkm)
@@ -63,7 +63,7 @@ export default function Terminal({ visible }) {
           </div>
         </div>
         <QuickDiagnostics visible={visible} disabled={state.tabs.length >= MAX_TERMINAL_TABS} onRun={runDiagnostic} />
-        <SshConnectionPanel visible={visible} disabled={state.tabs.length >= MAX_TERMINAL_TABS} onConnect={connectSsh} />
+        <SshConnectionPanel visible={visible} disabled={state.tabs.length >= MAX_TERMINAL_TABS} onConnect={connectSsh} onManagedConnect={connectManagedSsh} />
         {active?.status.command && <div className="truncate border-b border-slate-800 px-4 py-1.5 font-mono text-xs text-slate-400" title={active.status.command}>$ {active.status.command}</div>}
         {confirmClose && state.tabs.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-3 text-xs text-slate-300">
@@ -79,7 +79,7 @@ export default function Terminal({ visible }) {
             <div key={tab.id} hidden={tab.id !== state.activeId} className="h-full min-h-0 min-w-0">
               {tab.mkm ? <MkmConsole visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion}
                 onLaunch={launchFromMkm} onClose={() => dispatch({ type: 'close', id: tab.id })} /> :
-                <TerminalEmulator visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion} diagnostic={tab.diagnostic} ssh={tab.ssh}
+                <TerminalEmulator visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion} diagnostic={tab.diagnostic} ssh={tab.ssh} managedSsh={tab.managedSsh}
                   onStatus={status => dispatch({ type: 'status', id: tab.id, status })} />}
             </div>
           ))}
@@ -96,7 +96,7 @@ export default function Terminal({ visible }) {
             <span className={live ? 'h-2 w-2 rounded-full bg-emerald-500' : 'h-2 w-2 rounded-full bg-slate-500'} />
             {live} {live === 1 ? 'sessão em execução' : 'sessões em execução'} · {state.tabs.length}/{MAX_TERMINAL_TABS} abas
           </span>
-          <span>{active ? tabLabel(active) + ' · ' + (active.ssh && active.status.state === 'active' ? 'Cliente SSH ativo' : labels[active.status.state]) + ' · ' : ''}{active?.mkm ? 'MKM CLI' : active?.ssh ? 'SSH remoto' : active?.diagnostic ? 'Diagnóstico local' : 'Local'} · UTF-8</span>
+          <span>{active ? tabLabel(active) + ' · ' + ((active.ssh || active.managedSsh) && active.status.state === 'active' ? 'Cliente SSH ativo' : labels[active.status.state]) + ' · ' : ''}{active?.mkm ? 'MKM CLI' : active?.managedSsh ? 'SSH via gateway' : active?.ssh ? 'SSH remoto' : active?.diagnostic ? 'Diagnóstico local' : 'Local'} · UTF-8</span>
         </div>
       </section>
     </>
