@@ -3,6 +3,7 @@ import { RefreshCw, ShieldCheck, FileDown, LoaderCircle, Check, Circle, ArrowRig
 import { provisioningService as service } from '../services/provisioningService.js'
 import { describeProvisioning } from '../components/provisioningState.mjs'
 import { useProvisioning, PAGE_SIZE } from '../hooks/useProvisioning.js'
+import DecommissionActions from '../components/DecommissionActions.jsx'
 const input = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-blue-500'
 const primary = 'flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50'
 const secondary = 'rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 disabled:opacity-40'
@@ -70,7 +71,7 @@ export default function Provisionamentos({ environment, createOpen, onCloseCreat
         {state.canActivate && <button disabled={busy || loading || Boolean(error) || !row.checkedAt || Date.now()-row.checkedAt>30000} onClick={()=>activate(row)} className={primary}><ShieldCheck size={16}/>Verificar e ativar</button>}
         {row.state==='reserved' && <button disabled={busy||loading||Boolean(error)} onClick={()=>cancelUnused(row)} className={secondary}>Cancelar reserva não utilizada</button>}
         {state.state==='active' && <p className="text-xs text-slate-400">Cadastro vinculado: #{row.detail.equipment_id ?? '—'}</p>}
-        {state.state==='active' && <p className="text-xs text-slate-500">Desprovisionamento ativo: solicite ao administrador o isolamento da reserva #{row.id}; não exclua o cadastro.</p>}
+        {['active','retired','isolating'].includes(state.state) && <DecommissionActions row={row} state={state.state} disabled={busy||loading||Boolean(error)} onChanged={async()=>{onActivated();await refresh()}}/>}
         {state.state==='unknown' && <p className="text-xs text-amber-400">Aguardando confirmação do estado. Nenhuma ativação permitida.</p>}
       </article>
     })}

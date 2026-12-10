@@ -14,7 +14,11 @@ const api = {
     status: (id) => ipcRenderer.invoke('provisioning:status', id),
     createExport: (data) => ipcRenderer.invoke('provisioning:create-export', data),
     activate: (id) => ipcRenderer.invoke('provisioning:activate', id),
-    cancelUnused: (id) => ipcRenderer.invoke('provisioning:cancel-unused', id)
+    cancelUnused: (id) => ipcRenderer.invoke('provisioning:cancel-unused', id),
+    decommission: (id,data) => ipcRenderer.invoke('provisioning:decommission', id,data),
+    decommissionStatus: id => ipcRenderer.invoke('provisioning:decommission-status', id),
+    maintenanceStatus: id => ipcRenderer.invoke('provisioning:maintenance-status', id),
+    exportCleanup: id => ipcRenderer.invoke('provisioning:cleanup-export', id)
   },
   terminal: {
     create: (options) => ipcRenderer.invoke('terminal:create', options),

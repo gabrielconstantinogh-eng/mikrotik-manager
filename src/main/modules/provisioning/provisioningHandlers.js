@@ -19,6 +19,13 @@ function guard(event, labOnly = true) {
 const listBudget = createReadBudget(20)
 const statusBudget = createReadBudget(24)
 let creating = false
+let decommissionBusy = false
+const decommissionReadBudget = createReadBudget(24)
+const maintenanceReadBudget = createReadBudget(24)
+function readDecommission(result,key){
+  if(result?.id!==key||!['not_requested','pending','isolating','archived','purged'].includes(result.status))throw Error('Estado não confirmado. Consulte antes de repetir.')
+  return {id:key,status:result.status,...(typeof result.address_released==='boolean'?{address_released:result.address_released}:{})}
+}
 export function registerProvisioningHandlers() {
   ipcMain.handle('provisioning:environment', event => { guard(event, false); return environment().name })
   ipcMain.handle('provisioning:list', async (event, offset = 0) => {
@@ -70,6 +77,49 @@ export function registerProvisioningHandlers() {
     const result=await authenticatedApiRequest(`/provisioning/reservations/${key}`, {method:'DELETE'})
     if(result?.id!==key || result.state!=='cancelled')throw new Error('Cancelamento não confirmado. Consulte a reserva antes de repetir.')
     return publicReservation(result)
+  })
+  ipcMain.handle('provisioning:decommission-status', async (event, id) => {
+    guard(event); const key=reservationId(id); decommissionReadBudget()
+    const result=await authenticatedApiRequest(`/provisioning/decommission/${key}`)
+    return readDecommission(result,key)
+  })
+  ipcMain.handle('provisioning:maintenance-status', async (event, id) => {
+    guard(event); const key=reservationId(id); maintenanceReadBudget()
+    const result=await authenticatedApiRequest(`/provisioning/maintenance/${key}`)
+    if(result?.id!==key||!['not_active','not_enrolled','ssh_enrolled'].includes(result.enrollment))throw Error('Estado de manutenção inválido.')
+    return {id:key,enrollment:result.enrollment}
+  })
+  ipcMain.handle('provisioning:decommission', async (event, id, data) => {
+    guard(event);const key=reservationId(id)
+    const mode=data?.mode, confirmation=data?.confirmation
+    if(!['archive','purge'].includes(mode)||confirmation!==`${mode==='purge'?'EXCLUIR':'ARQUIVAR'} ${key}`)throw Error('Confirmação inválida.')
+    if(decommissionBusy)throw Error('Solicitação em andamento.')
+    decommissionBusy=true
+    try {
+      const answer=await dialog.showMessageBox(BrowserWindow.fromWebContents(event.sender),{type:'warning',title:'Confirmar desprovisionamento',message:mode==='purge'?`Excluir permanentemente todos os dados da reserva #${key}?`:`Arquivar a reserva #${key}?`,detail:mode==='purge'?'A operação é irreversível pela aplicação. Backups seguem a retenção. O IP somente será liberado após isolamento comprovado.':'O acesso será revogado e o histórico mantido.',buttons:['Cancelar','Confirmar'],defaultId:0,cancelId:0,noLink:true})
+      if(answer.response!==1)return {status:'cancelled'}
+      guard(event)
+      const result=await authenticatedApiRequest(`/provisioning/decommission/${key}`,{method:'POST',body:{mode,confirmation}})
+      return readDecommission(result,key)
+    }finally{decommissionBusy=false}
+  })
+  ipcMain.handle('provisioning:cleanup-export', async (event,id) => {
+    guard(event);const key=reservationId(id)
+    if(decommissionBusy)throw Error('Solicitação em andamento.')
+    decommissionBusy=true
+    let file,target,created=false,completed=false
+    try {
+      const picked=await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender),{title:'Salvar script de limpeza RouterOS',defaultPath:`mkm-limpeza-${key}.rsc`,filters:[{name:'RouterOS script',extensions:['rsc']}]})
+      if(picked.canceled||!picked.filePath)return {status:'cancelled'}
+      guard(event);target=picked.filePath
+      if(!target.toLowerCase().endsWith('.rsc'))throw Error('Escolha um arquivo .rsc.')
+      file=await open(target,'wx',0o600);created=true
+      const result=await authenticatedApiRequest(`/provisioning/decommission/${key}/cleanup`)
+      if(result?.id!==key||typeof result.script!=='string'||!result.script||Buffer.byteLength(result.script)>262144)throw Error('Script inválido.')
+      await file.writeFile(result.script,'utf8');await file.sync();await file.close();file=null;completed=true
+      return {status:'saved'}
+    }catch{throw Error('Não foi possível exportar. Confirme o isolamento e escolha um arquivo novo.')}
+    finally{if(file)await file.close().catch(()=>{});if(created&&!completed)await unlink(target).catch(()=>{});decommissionBusy=false}
   })
   ipcMain.handle('provisioning:activate', async (event, id) => {
     guard(event)
