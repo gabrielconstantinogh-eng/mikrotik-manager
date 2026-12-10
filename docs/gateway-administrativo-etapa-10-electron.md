@@ -69,3 +69,47 @@ direta no pacote raiz; nenhuma dependência preexistente teve a versão
 alterada. Isso não identifica as origens dos alertas. Pendentes
 npm audit e npm audit --omit=dev com detalhes; não usar audit fix --force.
 Distribuição e promoção bloqueadas até revisar as vulnerabilidades.
+
+## Auditoria e preparação do WinBox nativo
+
+Linux Mint, commit 40cd6e5: npm audit confirmou 13 alertas (11
+moderados, 1 alto, 1 crítico). npm audit --omit=dev reportou zero
+vulnerabilidades. Os alertas estão na árvore de desenvolvimento:
+cross-spawn, tar, glob/minimatch e dependentes do electron-builder.
+Isso reduz a exposição reportada do runtime, mas não elimina risco
+na instalação, empacotamento e cadeia de build. Corrigir cross-spawn
+e tar com atualização compatível e revisar a cadeia electron-builder
+separadamente antes de distribuir. Não aplicar downgrade sugerido
+por npm audit fix --force. Nenhuma dependência modificada nesta rodada.
+
+API no commit b22cead: os nove marcadores do laboratório integrado
+passaram, inclusive GATEWAY_RUNTIME_WSS_NGINX_OK e GATEWAY_RUNTIME_LAB_OK.
+TLS, Nginx e rotas reais até broker/peer WireGuard comprovados no
+laboratório; ainda não é uma implantação nem teste Electron de ponta
+a ponta.
+
+managedWinboxLaunch.mjs prepara abertura nativa apenas no ambiente
+lab exato, sem IPC. Valida ID canônico, executável, destino loopback
+e ciclo de vida do túnel. Passa somente 127.0.0.1:porta ao WinBox;
+não envia senha, usuário, token ou chave em argv. Spawn sem shell
+ou detach. Fechamento do processo solicita fechamento do túnel,
+encerramento do túnel solicita SIGTERM ao processo, cancelamento
+durante preparação não abre WinBox. Cinco testes com child process
+e túnel simulados; suite esperada 12 aprovados. A confirmação de
+spawn não é confirmação de login RouterOS nem de fechamento físico
+do processo. O comportamento do WinBox 4.5 com apenas o endereço,
+eventual reutilização de instância, conexão adicional/reconexão,
+cache de credenciais e encerramento por SIGTERM devem ser verificados
+em hardware. Listener de um cliente não autentica o processo local;
+risco de corrida permanece. Não habilitar no produto com esse
+risco não tratado.
+
+Escolha provisória de homologação: login manual na UI nativa
+com conta administrativa de teste separada da manutenção, criada
+sob acesso local autorizado e limitada ao hub. Não alterar o usuário
+mkm-maintenance nem reativar /equipments/:id/credentials para gerenciados.
+Não alterar firewall/serviços RouterOS nesta entrega. Para o produto,
+continua pendente decidir/implementar credenciais humanas individuais
+e temporárias, entrega segura sem argv, revogação e auditoria.
+A automação de senha do legado permanece como estava.
+Nenhuma tela ou handler WinBox alterado.
