@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { buildConnectionCards, humanSshUsername, managedSshTabRequest } from '../utils/connectionCards.mjs'
 
 import {
   Router,
@@ -10,7 +12,10 @@ import {
   CircleCheck,
   CircleX,
   PlugZap,
-  Search
+  Search,
+  ShieldCheck,
+  TerminalIcon,
+  CircleHelp
 } from 'lucide-react'
 
 import Header from '../../../shared/components/Header.jsx'
@@ -28,12 +33,23 @@ function formatTime(date) {
   })
 }
 
-function EquipmentCard({ equipment, onConnect, connecting }) {
-  const online = equipment.ping?.online || equipment.winbox?.open
+function EquipmentCard({ equipment, onConnect, connecting, onSsh, busy }) {
+  const [sshOpen, setSshOpen] = useState(false)
+  const [username, setUsername] = useState('')
+  const online = equipment.status === 'online'
+  const unknown = equipment.status === 'unknown'
+  const managed = equipment.managed
+  const direct = equipment.source === 'direct'
+  const statusText = unknown ? 'SEM DADOS' : online ? 'ONLINE' : 'OFFLINE'
+  function submitSsh(event) {
+    event.preventDefault()
+    if (!equipment.canSsh || !humanSshUsername(username)) return
+    if (onSsh(equipment, username)) { setUsername(''); setSshOpen(false) }
+  }
 
-  const statusColor = online ? 'text-emerald-400' : 'text-red-400'
+  const statusColor = unknown ? 'text-slate-400' : online ? 'text-emerald-400' : 'text-red-400'
 
-  const statusBackground = online
+  const statusBackground = unknown ? 'bg-slate-800 border-slate-700' : online
     ? 'bg-emerald-500/10 border-emerald-500/20'
     : 'bg-red-500/10 border-red-500/20'
 
@@ -55,11 +71,15 @@ function EquipmentCard({ equipment, onConnect, connecting }) {
         <span
           className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${statusBackground} ${statusColor}`}
         >
-          {online ? 'ONLINE' : 'OFFLINE'}
+          {statusText}
         </span>
       </div>
 
-      <div className="my-5 grid grid-cols-2 gap-3">
+      {managed ? <div className="my-5 space-y-2 rounded-lg border border-slate-800 bg-slate-950/60 p-3">
+        <p className="flex items-center gap-2 text-sm font-medium text-blue-400"><ShieldCheck size={16} /> Gateway administrativo</p>
+        <p className="text-xs text-slate-400">Status do monitoramento da VPS; portas administrativas não verificadas diretamente.</p>
+        <p className="text-xs text-slate-500">{equipment.canWinbox || equipment.canSsh ? 'A autorização será verificada ao conectar.' : 'Acesso gerenciado indisponível neste ambiente ou estado do equipamento.'}</p>
+      </div> : <div className="my-5 grid grid-cols-2 gap-3">
         <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3">
           <div className="flex items-center gap-2 text-xs text-slate-400">
             <Activity size={15} />
@@ -69,7 +89,7 @@ function EquipmentCard({ equipment, onConnect, connecting }) {
           <p
             className={`mt-2 text-sm font-semibold ${equipment.ping?.online ? 'text-emerald-400' : 'text-slate-500'}`}
           >
-            {equipment.ping?.online ? `${equipment.ping.latencyMs ?? '—'} ms` : 'Sem resposta'}
+            {!direct ? 'Não verificado' : equipment.ping?.online ? `${equipment.ping.latencyMs ?? '—'} ms` : 'Sem resposta'}
           </p>
         </div>
 
@@ -82,47 +102,59 @@ function EquipmentCard({ equipment, onConnect, connecting }) {
           <p
             className={`mt-2 text-sm font-semibold ${equipment.winbox?.open ? 'text-emerald-400' : 'text-red-400'}`}
           >
-            {equipment.winbox?.open
+            {!direct ? 'Não verificado' : equipment.winbox?.open
               ? `Porta ${equipment.winbox.port} aberta`
-              : `Porta ${equipment.winbox?.port ?? 8291} fechada`}
+              : `Porta ${equipment.winbox?.port ?? 8291} sem resposta`}
           </p>
         </div>
-      </div>
+      </div>}
 
-      {!equipment.ping?.online && equipment.winbox?.open && (
+      {direct && !equipment.ping?.online && equipment.winbox?.open && (
         <p className="mb-4 text-xs text-amber-400">
           ICMP sem resposta, mas o WinBox está acessível.
         </p>
       )}
 
-      {equipment.ping?.online && !equipment.winbox?.open && (
+      {direct && equipment.ping?.online && !equipment.winbox?.open && (
         <p className="mb-4 text-xs text-amber-400">
           Equipamento responde ao ping, mas o WinBox está indisponível.
         </p>
       )}
 
-      <div className="flex items-center justify-between gap-3 border-t border-slate-800 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
         <div className="flex items-center gap-2 text-xs text-slate-500">
           <Clock3 size={14} />
           {formatTime(equipment.checkedAt)}
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={() => onConnect(equipment.id)}
-          disabled={!equipment.winbox?.open || connecting}
-          title={equipment.winbox?.open ? 'Abrir conexão no WinBox' : 'WinBox indisponível'}
+          onClick={() => onConnect(equipment)}
+          disabled={!equipment.canWinbox || busy}
+          title={equipment.canWinbox ? 'Abrir conexão no WinBox' : 'WinBox indisponível'}
           className="flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
         >
           {connecting ? <RefreshCw size={15} className="animate-spin" /> : <PlugZap size={15} />}
-          {connecting ? 'Abrindo...' : 'Conectar'}
+          {connecting ? 'Abrindo...' : 'WinBox'}
         </button>
+        {managed && <button type="button" disabled={!equipment.canSsh} aria-expanded={sshOpen && equipment.canSsh} onClick={() => {setSshOpen(value => !value);setUsername('')}} className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-40"><TerminalIcon size={15} /> SSH</button>}
+        </div>
       </div>
+      {managed && sshOpen && equipment.canSsh && <form onSubmit={submitSsh} className="mt-3 flex flex-wrap items-end gap-2 rounded-lg border border-slate-800 p-3">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-slate-400">Usuário RouterOS
+          <input autoComplete="off" maxLength={150} value={username} onChange={event => setUsername(event.target.value)} placeholder="Mesmo usuário do WinBox" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-blue-500" />
+        </label>
+        <button type="submit" disabled={!humanSshUsername(username)} className="rounded-lg bg-blue-600 px-3 py-2 text-xs text-white hover:bg-blue-500 disabled:opacity-40">Abrir terminal</button>
+        <button type="button" onClick={() => {setSshOpen(false);setUsername('')}} className="px-2 py-2 text-xs text-slate-400">Cancelar</button>
+        <p className="w-full text-xs text-slate-500">A senha será solicitada no terminal SSH. Não será cadastrada pelo MKM.</p>
+      </form>}
     </article>
   )
 }
 
 function Conexoes() {
+  const { openManagedSshTab } = useOutletContext()
   const [equipments, setEquipments] = useState([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -133,11 +165,14 @@ function Conexoes() {
   const [connectionMessage, setConnectionMessage] = useState(null)
 
   const runningRef = useRef(false)
+  const launchingRef = useRef(false)
   const messageTimeoutRef = useRef(null)
 
   const handleConnect = useCallback(
-    async (equipmentId) => {
-      if (connectingId !== null) return
+    async (equipment) => {
+      if (launchingRef.current || !equipment.canWinbox) return
+      launchingRef.current = true
+      const equipmentId = equipment.id
 
       // Remove qualquer temporizador anterior.
       if (messageTimeoutRef.current) {
@@ -151,10 +186,11 @@ function Conexoes() {
       try {
         const result = await window.api.winbox.open(equipmentId)
 
+        if (result?.success !== true || typeof result.sessionId !== 'string') throw new Error('Abertura não confirmada.')
         setConnectionMessage({
           type: 'success',
           sessionId: result.sessionId,
-          text: 'WinBox iniciado. Aguarde a abertura da janela.'
+          text: equipment.managed ? 'WinBox iniciado. Autentique-se na janela com suas credenciais.' : 'WinBox iniciado.'
         })
       } catch (err) {
         const errorMessage = {
@@ -171,10 +207,11 @@ function Conexoes() {
           messageTimeoutRef.current = null
         }, 5000)
       } finally {
+        launchingRef.current = false
         setConnectingId(null)
       }
     },
-    [connectingId]
+    []
   )
 
   useEffect(() => {
@@ -191,6 +228,16 @@ function Conexoes() {
     }
   }, [])
 
+  function handleSsh(equipment, username) {
+    try {
+      openManagedSshTab(managedSshTabRequest(equipment, username))
+      return true
+    } catch (err) {
+      setConnectionMessage({type:'error',text:err.message || 'Não foi possível abrir o terminal.'})
+      return false
+    }
+  }
+
   const refresh = useCallback(async () => {
     if (runningRef.current) return
 
@@ -198,13 +245,19 @@ function Conexoes() {
     setRefreshing(true)
 
     try {
-      const results = await window.api.connectivity.checkAll()
-
-      setEquipments(results)
+      const [inventory, winboxMode, sshMode] = await Promise.all([
+        window.api.equipment.list(), window.api.winbox.connectionMode(), window.api.terminal.connectionMode()
+      ])
+      if (!Array.isArray(inventory)) throw new Error('Inventário inválido.')
+      const [monitoring, directChecks] = await Promise.all([
+        inventory.some(item => item.transport === 'isolated') ? window.api.monitoring.getOverview({limit:100,offset:0}).catch(() => null) : null,
+        winboxMode === 'legacy' ? window.api.connectivity.checkAll().catch(() => []) : []
+      ])
+      setEquipments(buildConnectionCards(inventory,{winboxMode,sshMode,monitoring,directChecks}))
       setLastUpdate(new Date())
       setError('')
     } catch (err) {
-      console.error('Erro ao verificar equipamentos:', err)
+      setEquipments(current => current.map(item => ({...item,status:'unknown',checkedAt:null,source:'unknown',ping:null,winbox:null,canWinbox:false,canSsh:false})))
       setError(err.message || 'Não foi possível verificar os equipamentos.')
     } finally {
       runningRef.current = false
@@ -222,10 +275,11 @@ function Conexoes() {
   }, [refresh])
 
   const onlineCount = equipments.filter(
-    (equipment) => equipment.ping?.online || equipment.winbox?.open
+    (equipment) => equipment.status === 'online'
   ).length
 
-  const offlineCount = equipments.length - onlineCount
+  const offlineCount = equipments.filter(equipment => equipment.status === 'offline').length
+  const unknownCount = equipments.length - onlineCount - offlineCount
 
   const filteredEquipments = useMemo(() => {
     const term = search.trim().toLowerCase()
@@ -241,11 +295,11 @@ function Conexoes() {
     <>
       <Header
         title="Conexões"
-        description="Conexões diretas de equipamentos legados."
+        description="Acesse seus equipamentos via WinBox ou terminal SSH."
       />
 
-      <p className="mb-5 rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm text-slate-400">Equipamentos gerenciados não são consultados diretamente. No laboratório, todas as verificações diretas ficam suspensas até o gateway administrativo.</p>
-      <section className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+      <p className="mb-5 rounded-lg border border-slate-800 bg-slate-900 p-3 text-sm text-slate-400">Equipamentos gerenciados usam o gateway e o estado de monitoramento da VPS. A disponibilidade exibida não garante a autorização ou a autenticação no RouterOS. Conexões diretas legadas não são realizadas no laboratório.</p>
+      <section className="mb-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Total de equipamentos"
           value={equipments.length}
@@ -257,7 +311,7 @@ function Conexoes() {
         <StatCard
           title="Online"
           value={onlineCount}
-          description="Ping ou WinBox acessível"
+          description="Último estado conhecido"
           icon={Wifi}
           iconColor="text-emerald-400"
         />
@@ -265,10 +319,11 @@ function Conexoes() {
         <StatCard
           title="Offline"
           value={offlineCount}
-          description="Sem resposta nos dois testes"
+          description="Último estado conhecido"
           icon={WifiOff}
           iconColor="text-red-400"
         />
+        <StatCard title="Sem dados" value={unknownCount} description="Estado não confirmado" icon={CircleHelp} iconColor="text-slate-400" />
       </section>
 
       <section>
@@ -363,7 +418,9 @@ function Conexoes() {
                 key={equipment.id}
                 equipment={equipment}
                 onConnect={handleConnect}
+                onSsh={handleSsh}
                 connecting={connectingId === equipment.id}
+                busy={connectingId !== null}
               />
             ))}
           </div>
@@ -378,7 +435,7 @@ function Conexoes() {
           ) : (
             <>
               <CircleCheck size={14} className="text-emerald-500" />
-              Monitoramento ativo enquanto esta página estiver aberta.
+              Consulta periódica enquanto esta página estiver aberta.
             </>
           )}
         </div>
