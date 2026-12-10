@@ -49,8 +49,11 @@ export function preparePinnedSsh({
   function close() {
     if (closed) return
     closed = true
-    try { tunnel?.close?.() } finally {
-      if (directory) rmSync(directory, { recursive: true, force: true })
+    try { tunnel?.close?.() } catch {}
+    // Cleanup must not create an unhandled rejection in the closed hook.
+    // The file contains only a public fingerprint, never credentials.
+    if (directory) {
+      try { rmSync(directory, { recursive: true, force: true }) } catch {}
     }
   }
   try {
