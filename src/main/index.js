@@ -1,3 +1,4 @@
+import { registerManagedWinboxWindow, revokeManagedWinboxAccess } from './modules/gateway/managedWinboxService.js'
 import { revokeAllGatewayTunnels } from './modules/gateway/gatewayTunnelService.js'
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
@@ -50,6 +51,7 @@ function createWindow() {
     ? process.env.ELECTRON_RENDERER_URL
     : pathToFileURL(join(__dirname, '../renderer/index.html')).href
   registerTerminalWindow(mainWindow.webContents, rendererUrl)
+  registerManagedWinboxWindow(mainWindow.webContents, rendererUrl)
   registerProvisioningWindow(mainWindow.webContents, rendererUrl)
 
   // HMR for renderer base on electron-vite cli.
@@ -107,6 +109,7 @@ app.whenReady().then(() => {
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.
 app.on('before-quit', revokeAllTerminalAccess)
+app.on('before-quit', revokeManagedWinboxAccess)
 app.on('before-quit', revokeAllGatewayTunnels)
 
 app.on('window-all-closed', () => {
