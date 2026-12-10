@@ -23,8 +23,10 @@ export function describeProvisioning(row, detail) {
 // A terminal receipt is refreshed explicitly; pending and unread states rotate oldest first.
 export function chooseStatusBatch(rows, cache, max = 2) {
   return rows.filter(row => {
-    if (row.state === 'retired' || row.state === 'cancelled' || (row.state === 'reserved' && row.status === 'expired')) return false
+    if (row.state === 'cancelled' || (row.state === 'reserved' && row.status === 'expired')) return false
     const entry=cache.get(row.id)
+    // Read retired receipts once to distinguish an abandoned reservation from archived inventory.
+    if (row.state === 'retired') return !entry?.detail || entry.version !== row.updated_at
     return !entry || entry.version !== row.updated_at || describeProvisioning(row,entry.detail).pending
   }).sort((a,b)=>(cache.get(a.id)?.checkedAt ?? -Infinity)-(cache.get(b.id)?.checkedAt ?? -Infinity)).slice(0,max)
 }

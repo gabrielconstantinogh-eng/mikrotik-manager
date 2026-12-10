@@ -1,8 +1,9 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from 'react'
-import { Archive, Trash2, FileDown, ShieldCheck } from 'lucide-react'
+import { Archive, Trash2, FileDown, RefreshCw, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { provisioningService as service } from '../services/provisioningService.js'
 import { confirmationFor, decommissionLabel } from './decommissionContract.mjs'
+import { lifecyclePresentation } from './lifecyclePresentation.mjs'
 const btn='inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 disabled:opacity-40'
 function ConfirmDialog({row,archived,onClose,onSubmit}){
  const dialog=useRef(null),locked=useRef(false)
@@ -20,22 +21,34 @@ function ConfirmDialog({row,archived,onClose,onSubmit}){
    <div className="flex flex-wrap justify-end gap-3"><button type="button" disabled={busy} onClick={onClose} className={btn}>Cancelar</button><button disabled={busy||text!==expected} className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 ${mode==='purge'?'bg-red-700':'bg-blue-600'}`}>{busy?'Solicitando…':mode==='purge'?'Excluir permanentemente':'Desprovisionar'}</button></div></form>
  </dialog>
 }
-export default function DecommissionActions({row,state,disabled,onChanged}){
- const [job,setJob]=useState(null),[enrollment,setEnrollment]=useState(null),[modal,setModal]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
+export default function DecommissionActions({row,disabled,onChanged,onRefresh}){
+ const [modal,setModal]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
  const lock=useRef(false)
- const pending=['pending','isolating'].includes(job?.status),archived=state==='retired'||job?.status==='archived',purged=job?.status==='purged'
- async function perform(work){if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');try{await work()}catch(e){setError(e.message||'Operação não confirmada. Consulte o andamento.')}finally{lock.current=false;setBusy(false)}}
- async function refresh(){await perform(async()=>{const result=await service.decommissionStatus(row.id);setJob(result);if(state==='active'&&['not_requested','pending'].includes(result.status)){const r=await service.maintenanceStatus(row.id);setEnrollment(r.enrollment)}if(['archived','purged','isolating'].includes(result.status))await onChanged()})}
- async function submit(data){const result=await service.decommission(row.id,data);if(result.status==='cancelled'){setModal(false);return}setJob(result);setModal(false);setNotice('Pedido registrado. Aguarde o executor e consulte o andamento; ainda não é confirmação de exclusão.');await onChanged()}
- async function cleanup(){await perform(async()=>{const result=await service.exportCleanup(row.id);if(result.status==='saved')setNotice(`Script salvo. Faça backup e importe pelo acesso local do RouterOS, somente no equipamento da reserva #${row.id}. Em caso de erro, revise os objetos restantes manualmente.`)})}
+ const view=lifecyclePresentation(row)
+ const {job,canDecommission,canPurge,canCleanup,inFlight,enrollment}=view
+ const archived=canPurge&&!canDecommission
+ const blocked=disabled||busy
+ async function perform(work){if(lock.current)return;lock.current=true;setBusy(true);setError('');try{await work()}catch(e){setError(e.message||'Operação não confirmada. Consulte o andamento.')}finally{lock.current=false;setBusy(false)}}
+ async function submit(data){
+   if(lock.current||!view.fresh||!(data.mode==='archive'?canDecommission:canDecommission||canPurge))throw Error('Estado alterado. Atualize antes de confirmar.')
+   lock.current=true;setBusy(true);setError('');setNotice('')
+   try{const result=await service.decommission(row.id,data);if(result.status==='cancelled'){setModal(false);return}setModal(false);await onChanged(row.id)}
+   catch(e){await onRefresh(row.id);throw e}
+   finally{lock.current=false;setBusy(false)}
+ }
+ async function cleanup(){if(!canCleanup)return;await perform(async()=>{const result=await service.exportCleanup(row.id);if(result.status==='saved')setNotice(`Script salvo. Faça backup e importe pelo acesso local do RouterOS, somente no equipamento da reserva #${row.id}. Em caso de erro, revise os objetos restantes manualmente.`)})}
  return <div className="space-y-3 border-t border-slate-800 pt-3">
    <div className="flex flex-wrap gap-2">
-     {(state==='active'||archived)&&!pending&&!purged&&<button type="button" className={btn} disabled={disabled||busy} onClick={()=>setModal(true)}>{archived?<Trash2 size={15}/>:<Archive size={15}/>} {archived?'Excluir histórico e liberar IP':'Desprovisionar'}</button>}
-     <button type="button" className={btn} disabled={disabled||busy} onClick={refresh}><ShieldCheck size={15}/>Consultar desprovisionamento{state==='active'?' e manutenção':''}</button>
-     {(archived||purged)&&<button type="button" className={btn} disabled={disabled||busy} onClick={cleanup}><FileDown size={15}/>Baixar script de limpeza</button>}
+     {(canDecommission||canPurge)&&<button type="button" className={btn} disabled={blocked} onClick={()=>{setNotice('');setModal(true)}}>{archived?<Trash2 size={15}/>:<Archive size={15}/>} {archived?'Excluir histórico e liberar IP':'Desprovisionar'}</button>}
+     <button type="button" className={btn} disabled={blocked} onClick={()=>onRefresh(row.id)}><RefreshCw size={15}/>Atualizar estado</button>
+     {canCleanup&&<button type="button" className={btn} disabled={blocked} onClick={cleanup}><FileDown size={15}/>Baixar script de limpeza</button>}
    </div>
-   {job&&<p className="text-xs text-slate-400">{decommissionLabel(job.status)}{purged?job.address_released===true?' · IP liberado':job.address_released===false?' · IP ainda em quarentena':' · consulte a liberação do IP':''}</p>}
-   {state==='active'&&enrollment&&<p className={`text-xs ${enrollment==='ssh_enrolled'?'text-emerald-400':'text-amber-400'}`}>{enrollment==='ssh_enrolled'?'Matrícula SSH registrada; agendamento deve estar habilitado.':'Matrícula SSH pendente; renovação automática não garantida.'}</p>}
+   {inFlight?<p role="status" className="flex items-center gap-2 text-xs text-blue-400"><LoaderCircle size={14} className="animate-spin"/>{job?decommissionLabel(job.status):'Aguardando confirmação do isolamento'} · atualização automática</p>:
+    job?.status==='archived'?<p className="text-xs text-amber-400">{decommissionLabel(job.status)}</p>:
+    job?.status==='purged'?<p className="text-xs text-emerald-400">{decommissionLabel(job.status)}{job.address_released===true?' · IP liberado':job.address_released===false?' · IP ainda em quarentena':' · liberação do IP não confirmada'}</p>:null}
+   {view.group==='active'&&<p className={`flex items-center gap-2 text-xs ${enrollment==='ssh_enrolled'?'text-emerald-400':enrollment==='not_enrolled'?'text-amber-400':'text-slate-400'}`}><ShieldCheck size={14}/>{enrollment==='ssh_enrolled'?'Matrícula SSH registrada; renovação elegível quando os agendadores estão habilitados.':enrollment==='not_enrolled'?'Matrícula SSH pendente ou não registrada. A renovação automática ainda não está garantida.':enrollment==='not_active'?'Manutenção não elegível no momento.':'Consultando matrícula SSH…'}</p>}
+   {!view.fresh&&<p className="text-xs text-slate-400">Aguardando confirmação do estado. Ações de alteração bloqueadas.</p>}
+   {row.lifecycle?.failed&&<p role="status" className="text-xs text-amber-400">Consulta incompleta. A atualização automática tentará novamente.</p>}
    {notice&&<p role="status" className="text-xs text-blue-300">{notice}</p>}{error&&<p role="alert" className="text-xs text-red-300">{error}</p>}
    {modal&&<ConfirmDialog row={row} archived={archived} onClose={()=>setModal(false)} onSubmit={submit}/>}
  </div>
