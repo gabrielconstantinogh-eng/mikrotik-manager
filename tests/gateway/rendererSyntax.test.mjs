@@ -23,7 +23,7 @@ test('gateway integration JSX parses successfully', () => {
     'src/renderer/src/features/terminal/components/TerminalEmulator.jsx'
   ]) {
     const source = readFileSync(new URL('../../' + filename, import.meta.url), 'utf8')
-    const messages = linter.verify(source, config, { filename })
+    const messages = linter.verify(source, config, { filename, allowInlineConfig: false })
     assert.deepEqual(messages, [], filename + ': ' + messages.map(m => m.message).join('; '))
   }
 })
