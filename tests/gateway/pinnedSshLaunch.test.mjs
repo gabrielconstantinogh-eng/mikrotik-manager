@@ -54,7 +54,7 @@ test('public pin helper verifies real RSA key material and denies other keys or 
   assert.equal(order.stdout, '')
 })
 
-test('OpenSSH effective configuration requires a pinned host and human public-key authentication', t => {
+test('OpenSSH effective configuration requires a pinned host and allows native password or public-key authentication', t => {
   const f = fixture(t)
   const launch = preparePinnedSsh(f.options)
   t.after(launch.close)
@@ -71,8 +71,9 @@ test('OpenSSH effective configuration requires a pinned host and human public-ke
     'stricthostkeychecking true', 'hostkeyalgorithms rsa-sha2-512,rsa-sha2-256',
     'userknownhostsfile /dev/null', 'globalknownhostsfile /dev/null',
     'checkhostip no', 'updatehostkeys false', 'verifyhostkeydns false',
-    'passwordauthentication no', 'kbdinteractiveauthentication no',
-    'batchmode yes', 'forwardagent no', 'forwardx11 no',
+    'passwordauthentication yes', 'kbdinteractiveauthentication no',
+    'preferredauthentications password,publickey', 'numberofpasswordprompts 1', 'pubkeyauthentication yes',
+    'batchmode no', 'forwardagent no', 'forwardx11 no',
     'clearallforwardings yes', 'permitlocalcommand no'
   ]) {
     // OpenSSH releases print equivalent bools as yes/no or true/false.
