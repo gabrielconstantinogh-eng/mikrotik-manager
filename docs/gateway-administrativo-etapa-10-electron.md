@@ -148,3 +148,30 @@ falhas/ignorados, git diff --check sem saída. Autorização IPC
 validada com objetos simulados; execução Electron real pendente.
 Não habilitar MKM_GATEWAY_NATIVE_LAB até concluir a implantação
 controlada e confirmar a porta WinBox no equipamento físico.
+
+### Infraestrutura física pronta para primeira prova
+
+API commit 149c6bc: seis marcadores da fase 3 aprovados na VPS.
+Broker e guardião instalados em /opt/mkm-gateway-runtime,
+API lab release /opt/mkm-gateway-lab-api, porta 3001, operador 1,
+CHECK de escopo LAB-FINAL equipamento 3/reserva 4/WinBox.
+Nenhuma promoção de produção. TCP 8291 já homologado.
+
+No worktree desktop, npm ci normal necessário porque os testes
+anteriores usaram --ignore-scripts; Electron e node-pty requerem
+instalação de binários/ABI. Não aplicar audit fix --force.
+Usar túnel SSH local loopback 13001 para VPS loopback 3001,
+MKM_API_ENV=lab MKM_GATEWAY_NATIVE_LAB=1 npm run dev.
+Autenticar pela tela normal de laboratório, abrir DevTools F12
+na janela principal e chamar await window.api.winbox.open('3').
+O handler e preload já existem; não adicionar botão nem habilitar
+caminho legado para testar. Resultado success/sessionId é apenas
+spawn, não autenticação. WinBox deve usar endereço temporário
+127.0.0.1:porta, senha de conta humana de teste inserida na UI,
+sem salvar credenciais, sem endereço direto/MAC. Listener local
+de uso único e janela de aceite de 30s; comportamento nativo
+ainda incerto, inclusive tentativa inicial com credenciais em
+cache, reconexão ou múltiplos sockets. Se falhar, registrar apenas
+erro não sensível e fase; não enviar senha/JWT/ticket. Fechar
+WinBox e verificar recibo central. Não abrir outras sessões
+WinBox durante a prova. Limpar conta temporária após teste.
