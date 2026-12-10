@@ -100,7 +100,7 @@ function EquipmentCard({ equipment, onConnect, connecting, onSsh, busy }) {
           </div>
 
           <p
-            className={`mt-2 text-sm font-semibold ${equipment.winbox?.open ? 'text-emerald-400' : 'text-red-400'}`}
+            className={`mt-2 text-sm font-semibold ${!direct ? 'text-slate-500' : equipment.winbox?.open ? 'text-emerald-400' : 'text-red-400'}`}
           >
             {!direct ? 'Não verificado' : equipment.winbox?.open
               ? `Porta ${equipment.winbox.port} aberta`
@@ -190,7 +190,7 @@ function Conexoes() {
         setConnectionMessage({
           type: 'success',
           sessionId: result.sessionId,
-          text: equipment.managed ? 'WinBox iniciado. Autentique-se na janela com suas credenciais.' : 'WinBox iniciado.'
+          text: 'WinBox iniciado. Autentique-se na janela com suas credenciais.'
         })
       } catch (err) {
         const errorMessage = {
@@ -250,7 +250,7 @@ function Conexoes() {
       ])
       if (!Array.isArray(inventory)) throw new Error('Inventário inválido.')
       const [monitoring, directChecks] = await Promise.all([
-        inventory.some(item => item.transport === 'isolated') ? window.api.monitoring.getOverview({limit:100,offset:0}).catch(() => null) : null,
+        inventory.some(item => item?.transport === 'isolated') ? window.api.monitoring.getOverview({limit:100,offset:0}).catch(() => null) : null,
         winboxMode === 'legacy' ? window.api.connectivity.checkAll().catch(() => []) : []
       ])
       setEquipments(buildConnectionCards(inventory,{winboxMode,sshMode,monitoring,directChecks}))
@@ -395,10 +395,10 @@ function Conexoes() {
           <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/50 p-10 text-center">
             <Router size={32} className="mx-auto text-slate-500" />
 
-            <h3 className="mt-4 font-semibold text-slate-300">Nenhum equipamento cadastrado</h3>
+            <h3 className="mt-4 font-semibold text-slate-300">{error ? 'Inventário indisponível' : 'Nenhum equipamento cadastrado'}</h3>
 
             <p className="mt-2 text-sm text-slate-500">
-              Cadastre seus MikroTiks na página Equipamentos para começar.
+              {error ? 'Atualize a lista para tentar novamente.' : 'Provisione seus MikroTiks para começar.'}
             </p>
           </div>
         ) : filteredEquipments.length === 0 ? (
