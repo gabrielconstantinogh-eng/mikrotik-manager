@@ -48,3 +48,13 @@ test('Aba SSH preserva parâmetros independentes das outras abas', () => {
   assert.equal(state.tabs[1].ssh,null)
   assert.equal(state.activeId,'ssh')
 })
+
+test('Aba SSH gerenciada mantém identidade humana separada do SSH legado', () => {
+  const managedSsh = { equipmentId:'3', username:'mkm-ssh-lab' }
+  let state = terminalReducer(initialTerminalState(),{type:'add',id:'managed',managedSsh,name:'SSH · LAB-FINAL'})
+  state = terminalReducer(state,{type:'add',id:'legacy',ssh:request})
+  assert.deepEqual(state.tabs[0].managedSsh,managedSsh)
+  assert.equal(state.tabs[0].ssh,null)
+  assert.equal(state.tabs[1].managedSsh,null)
+  assert.deepEqual(state.tabs[1].ssh,request)
+})
