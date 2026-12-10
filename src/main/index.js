@@ -1,3 +1,4 @@
+import { revokeAllGatewayTunnels } from './modules/gateway/gatewayTunnelService.js'
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { mkdirSync } from 'node:fs'
@@ -106,6 +107,7 @@ app.whenReady().then(() => {
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.
 app.on('before-quit', revokeAllTerminalAccess)
+app.on('before-quit', revokeAllGatewayTunnels)
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
