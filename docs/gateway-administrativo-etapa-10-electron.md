@@ -503,3 +503,26 @@ independente implementado pelo MKM. Caminho SSH tem pin estrito.
 Não promover produção/distribuição nesta fase; provisionamento
 automático das novas regras de acesso, revisão do legado/backup
 e fronteiras de segurança local permanecem pendências de promoção.
+
+### Recibo físico 10.6B — 10/12/2026
+
+Mint, commit 6362d08: 71/71 testes aprovados, zero falhas/ignorados,
+git diff --check sem saída, Main/preload compilados e UI operacional.
+Warning MODULE_TYPELESS_PACKAGE_JSON já conhecido, sem alteração
+global do tipo de módulo. Operador confirmou logout e fechamento
+do aplicativo com WinBox/SSH ativos. VPS confirmou encerramento
+das sessões 15–18, auditoria, sockets fechados, revogação da sessão
+SaaS no logout, PIDs e monitoramento preservados. Prova de pin
+negativo real: sessão 19, marcadores
+GATEWAY_SSH_PHYSICAL_PIN_REJECTED_BEFORE_AUTH_OK e
+GATEWAY_SSH_PROBE_AUTH_SESSION_REVOKED_OK. O recibo SQL final da
+sessão 19 ainda será conferido na regressão final.
+
+Log tardio terminal:close após logout: unmount React solicita
+limpeza quando Main já revogou acesso e encerrou PTYs. Corrigido
+em aecbc05: origem continua validada, close com ID válido em janela
+já revogada retorna sem executar ação; create/write/resize/ack
+continuam exigindo autorização. Correção ainda não executada no
+Mint; incluir na regressão final, sem repetir toda a prova física
+imediatamente. 10.6B homologada quanto aos cenários executados,
+não significa aprovação para produção.
