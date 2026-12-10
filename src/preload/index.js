@@ -73,6 +73,7 @@ const api = {
   },
 
   winbox: {
+    connectionMode: () => ipcRenderer.invoke('winbox:connection-mode'),
     open: (equipmentId) => ipcRenderer.invoke('winbox:open', equipmentId),
 
     onClosed: (callback) => {
