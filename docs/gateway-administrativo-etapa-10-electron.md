@@ -190,3 +190,22 @@ eventual registro salvo e não reutilizar a senha.
 Recibos centrais e revogação ativa pendentes. Não declarar
 autenticação automática, proteção contra captura local ou
 prontidão de distribuição. Nenhuma alteração de código nesta rodada.
+
+### Decisão definitiva de autenticação humana
+
+Aprovado pelo responsável do projeto: MKM abre WinBox nativo no endereço
+loopback temporário e fornece o transporte autorizado; o técnico
+preenche suas credenciais na UI do WinBox. Não haverá coleta, armazenamento
+ou injeção de credenciais humanas, nem criação de usuário administrativo
+pelo provisionamento. A proposta anterior de credenciais humanas
+temporárias e login automático fica descartada. Não utilizar a identidade
+mkm-maintenance. O launcher gerenciado atual já passa somente endereço
+loopback; não modificar para adicionar usuário/senha. O cache próprio
+do WinBox é externo ao SaaS; não prometer que portas efêmeras preservam
+associação de credenciais salvas. Corrida local, UX, encerramento e
+revogação continuam pendentes. Caminho legado de auto-login ainda
+existe e deverá ser migrado/removido de forma controlada para cumprir
+a decisão em todo o produto; não remover dados existentes nesta rodada.
+SSH gerenciado deverá seguir autenticação humana independente, sem
+chave de manutenção, com verificação estrita de identidade do host.
+Não distribuir antes da revisão das dependências de desenvolvimento.
