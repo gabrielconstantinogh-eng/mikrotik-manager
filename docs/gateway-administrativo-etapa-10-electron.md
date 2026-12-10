@@ -140,3 +140,11 @@ Três testes novos de autorização/revogação por janela com objetos
 simulados, esperados 15 aprovados no total. Não comprovam eventos
 Electron reais, nem isolamento do cliente local que disputa a porta.
 Flag permanece ausente por padrão. Nenhuma dependência alterada.
+
+### Homologação da autorização de janela
+
+Linux Mint, commit 82dc410: 15/15 testes gateway aprovados, zero
+falhas/ignorados, git diff --check sem saída. Autorização IPC
+validada com objetos simulados; execução Electron real pendente.
+Não habilitar MKM_GATEWAY_NATIVE_LAB até concluir a implantação
+controlada e confirmar a porta WinBox no equipamento físico.
