@@ -444,3 +444,62 @@ sem dependências novas, para cobrir os cinco componentes de
 integração. Rodar somente esse teste e iniciar npm run dev;
 não repetir os 67 testes já aprovados nesta correção. A prova
 visual permanece pendente. Nenhuma mudança em VPS ou RouterOS.
+
+### Etapa 10.6B — fronteiras de identidade e fechamento do desktop
+
+10.5A: operador confirmou abertura, interface Conexões e fluxos
+WinBox/SSH. 67/67 testes originais passaram, correções JSX/ESLint
+permitiram inicialização. TLS do roteador divergiu do certificado
+autorizado e foi recuperado; causa original não determinada.
+10.6A: revogação central física comprovada, sessões 11/12,
+recibos após 1,059/1,377 s, respectivamente; não é SLA.
+
+Revisão 10.6B: login/restore/logout exigem janela e frame confiáveis;
+revogam acesso local dos terminais e WinBox e túneis pendentes antes
+de autorizar a nova identidade. Login/logout concorrentes recusados.
+sessionGate.mjs serializa leitura/refresh e substituição do arquivo
+de sessão, incrementa época no login/logout e impede leitura/retry
+de requisição antiga sob nova identidade. Refresh que já obteve
+rotação remota conserva temporariamente o token rotacionado para
+a revogação enfileirada; chamador antigo é recusado e novas leituras
+bloqueadas durante transição. Logout termina com limpeza local mesmo
+se chamada remota falhar; erro de rede não é prova de revogação
+central. Login explícito tenta revogar sessão anterior antes de
+nova autenticação. Restore compartilha refresh na mesma época,
+mantém guardas de autorização por janela. Fechar aplicativo mantém
+sessão SaaS persistida para restauração normal, mas fecha acessos
+administrativos locais; não equivale a logout central.
+WinBox agora usa mesmo access token na emissão e consumo do ticket,
+sem retry automático, propaga abort do proprietário para listener
+pendente; SSH verifica época antes/depois da emissão. Em 401,
+consulta normal pode renovar sessão e usuário pode tentar novamente.
+Não há cancelamento de transação remota que já foi iniciada;
+epoch impede uso da resposta antiga e revogação central encerra
+claims, tickets não usados expiram. Sem mudança no pin real,
+sem fallback direto e sem nova dependência.
+
+Três testes de gate verificam refresh concorrente/logout,
+requisição antiga na troca de identidade e recuperação de fila
+após falha. Execução da regressão e prova física ainda pendentes.
+Script separado tests/gateway/physical-pin-rejection.mjs usa
+somente ambiente lab via encaminhamento SSH existente, recebe
+login SaaS de operador 1 por stdin sem argumentos/env/arquivo,
+abre sessão de teste isolada e ticket SSH de equipamento 3.
+Troca pin apenas na entrada da preparação SSH do próprio teste,
+não no banco, não no processo Electron. OpenSSH real, autenticação
+por senha e chave desativadas no teste, modo batch, verifica que
+host ofereceu o pin legítimo e que o helper/host key rejeitou
+antes da autenticação. Fecha túnel e revoga sessão SaaS do teste.
+Não imprime senha, ticket, tokens, nem stderr bruto. Falha em
+rede/logout não deve ser interpretada como sucesso. O script
+não faz parte do caminho de execução do aplicativo.
+
+Atenção: loopback TCP ainda não comprova identidade do processo
+local que conecta primeiro; outro processo local pode disputar
+a porta (DoS/consumir transporte). Não permite por si só acesso
+administrativo sem credenciais RouterOS, mas não é proteção
+contra máquina/usuário comprometido. WinBox não tem pin de host
+independente implementado pelo MKM. Caminho SSH tem pin estrito.
+Não promover produção/distribuição nesta fase; provisionamento
+automático das novas regras de acesso, revisão do legado/backup
+e fronteiras de segurança local permanecem pendências de promoção.
