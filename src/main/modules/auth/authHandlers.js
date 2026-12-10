@@ -1,3 +1,4 @@
+import { managedWinboxAuthorization, revokeManagedWinboxAccess } from '../gateway/managedWinboxService.js'
 import { revokeAllGatewayTunnels } from '../gateway/gatewayTunnelService.js'
 import { ipcMain } from 'electron'
 import { terminalAuthorization, revokeAllTerminalAccess } from '../terminal/terminalHandlers.js'
@@ -17,20 +18,25 @@ export function registerAuthHandlers() {
     }
 
     const authorize = terminalAuthorization(event)
+    const authorizeWinbox = managedWinboxAuthorization(event)
     const result = await login(username.trim(), password)
     authorize(result?.user)
+    authorizeWinbox(result?.user)
     return result
   })
 
   ipcMain.handle('auth:restore', async (event) => {
     const authorize = terminalAuthorization(event)
+    const authorizeWinbox = managedWinboxAuthorization(event)
     const result = await restoreSession()
     authorize(result?.user)
+    authorizeWinbox(result?.user)
     return result
   })
 
   ipcMain.handle('auth:logout', async () => {
     revokeAllTerminalAccess()
+    revokeManagedWinboxAccess()
     revokeAllGatewayTunnels()
     await logout()
     return { success: true }
