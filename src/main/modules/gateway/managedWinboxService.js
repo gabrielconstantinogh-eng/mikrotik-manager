@@ -16,4 +16,5 @@ export const registerManagedWinboxWindow = access.registerWindow
 export const managedWinboxAuthorization = access.authorization
 export const openManagedWinbox = access.open
 export const managedWinboxAvailable = access.available
+export const requireWinboxAuthorization = access.requireAuthorization
 export const revokeManagedWinboxAccess = access.revokeAll
