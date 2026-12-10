@@ -298,3 +298,33 @@ controlada do lab para 033 e ampliação apenas para SSH no
 LAB-FINAL. Manter autenticação por chave local/agent; nenhuma
 senha ou chave de manutenção será armazenada/transferida pelo
 MKM. Sem nova dependência, implantação ou alteração do RouterOS.
+
+### Etapa 10.4D — interface experimental SSH
+
+Mint commit 158c311: 59/59 testes aprovados, 26 gateway e 33
+terminal, sem falhas/ignorados. Warning de tipo de módulo não
+impeditivo. Terminal existente agora consulta modo via IPC
+autorizado terminal:connection-mode: managed-lab somente em
+Linux, dev, ambiente lab e MKM_GATEWAY_SSH_LAB=1; disabled
+no lab sem flag; legacy fora do lab. O painel lista somente
+LAB-FINAL id 3/reserva 4/transport isolated no modo gerenciado,
+fixa porta 22 e exige nome de usuário humano informado no
+formulário, sem senha/seleção de chave privada. O modo legado
+filtra equipamentos gerenciados sem acesso direto. Aba mantém
+managedSsh independente de ssh legado/diagnostic; TerminalEmulator
+encaminha ao handler existente, sem anunciar pin verificado
+antes do handshake. MKM CLI ainda não integrado ao gateway.
+Um teste adicional de reducer; regressão esperada 60 testes.
+Não alterar tema nem construir distribuição.
+
+Após instalação physical-lab-ssh.sh na VPS, iniciar app com
+MKM_API_ENV=lab MKM_GATEWAY_NATIVE_LAB=1 MKM_GATEWAY_SSH_LAB=1
+npm run dev e ssh-agent pessoal com chave autorizada no RouterOS.
+Usar Terminal > Conexão SSH > LAB-FINAL > usuário humano >
+Conectar. Verificar identidade do router com /system identity print.
+Fechar aba e verificar recibo no banco. A conta/chave de teste
+é preparada exclusivamente pelo técnico, fora do MKM; nenhuma
+senha humana é armazenada. UI e handshake físico ainda não
+executados. Não ampliar escopo, habilitar senha SSH ou alterar
+usuário técnico de manutenção. Não repetir testes já aprovados
+isoladamente; regressão conjunta ao atualizar o worktree.
