@@ -1,7 +1,8 @@
 import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClient.js'
-import { API_ENVIRONMENT } from '../../shared/http/apiClient.js'
+import { API_ENVIRONMENT, apiRequest } from '../../shared/http/apiClient.js'
 import { getAccessToken } from '../auth/authSessionService.js'
 import { createLoopbackTunnel } from './gatewayTunnel.mjs'
+import { prepareManagedSshLaunch, validateManagedSshRequest } from './managedSshLaunch.mjs'
 
 const active = new Set()
 const MAX_TUNNELS = 16
@@ -46,6 +47,48 @@ export async function openManagedWinboxTunnel(equipmentId, onClose = () => {}) {
   } catch {
     active.delete(controller)
     throw new Error('Não foi possível preparar a conexão administrativa.')
+  }
+}
+
+// Share the global cap with native WinBox. The same access token is used
+// for issuance and redemption; an expired token is not retried here.
+export async function openManagedSshLaunch(request, signal) {
+  validateManagedSshRequest(request)
+  if (signal?.aborted || active.size >= MAX_TUNNELS) {
+    throw new Error('Limite de conexões administrativas atingido ou sessão encerrada.')
+  }
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  signal?.addEventListener('abort', abort, { once: true })
+  active.add(controller)
+  const release = () => {
+    active.delete(controller)
+    signal?.removeEventListener('abort', abort)
+  }
+  try {
+    const launch = await prepareManagedSshLaunch(request, {
+      environment: API_ENVIRONMENT, signal: controller.signal,
+      async acquire({ equipmentId, signal }) {
+        const accessToken = await getAccessToken()
+        if (signal.aborted || !accessToken) throw new Error('GATEWAY_SSH_CANCELLED')
+        const receipt = await apiRequest('/gateway/tickets', {
+          method:'POST', body:{equipmentId,protocol:'ssh'}, accessToken
+        })
+        if (signal.aborted) throw new Error('GATEWAY_SSH_CANCELLED')
+        return {accessToken, ticket:receipt?.ticket, expiresAt:receipt?.expiresAt,
+          sshFingerprint:receipt?.sshFingerprint}
+      }
+    })
+    if (controller.signal.aborted) {
+      launch.close()
+      throw new Error('GATEWAY_SSH_CANCELLED')
+    }
+    void launch.closed.then(release, release)
+    return launch
+  } catch {
+    controller.abort()
+    release()
+    throw new Error('Não foi possível preparar a conexão SSH administrativa.')
   }
 }
 
