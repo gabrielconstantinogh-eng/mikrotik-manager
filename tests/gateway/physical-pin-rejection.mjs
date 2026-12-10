@@ -22,7 +22,7 @@ async function main() {
   assert.equal(process.platform,'linux')
   assert.deepEqual(process.argv.slice(2),['LAB-FINAL-3-4-NEGATIVE-PIN'])
   assert.equal(process.env.MKM_API_ENV,'lab')
-  assert.equal(process.stdin.isTTY,false)
+  assert.ok(!process.stdin.isTTY)
   let input=readFileSync(0,'utf8').split('\n')
   assert.equal(input.length,3)
   assert.equal(input[2],'')
