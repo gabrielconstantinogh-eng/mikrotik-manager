@@ -1,6 +1,5 @@
-import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClient.js'
 import { API_ENVIRONMENT, apiRequest } from '../../shared/http/apiClient.js'
-import { getAccessToken } from '../auth/authSessionService.js'
+import { getAccessToken, sessionEpoch, assertSessionEpoch } from '../auth/authSessionService.js'
 import { createLoopbackTunnel } from './gatewayTunnel.mjs'
 import { prepareManagedSshLaunch, validateManagedSshRequest } from './managedSshLaunch.mjs'
 
@@ -17,35 +16,46 @@ function equipmentIdentifier(value) {
 
 // Main-process only. No IPC registration until managed WinBox credentials
 // and trusted renderer authorization are integrated. Never fall back to legacy.
-export async function openManagedWinboxTunnel(equipmentId, onClose = () => {}) {
+export async function openManagedWinboxTunnel(equipmentId, signal, onClose = () => {}) {
   const id = equipmentIdentifier(equipmentId)
-  if (typeof onClose !== 'function' || active.size >= MAX_TUNNELS) {
-    throw new Error('Limite de conexões administrativas atingido.')
+  if (signal?.aborted || typeof onClose !== 'function' || active.size >= MAX_TUNNELS) {
+    throw new Error('Limite de conexões administrativas atingido ou sessão encerrada.')
   }
+  const epoch = sessionEpoch()
   const controller = new AbortController()
+  const abort = () => controller.abort()
+  signal?.addEventListener('abort',abort,{once:true})
   active.add(controller)
+  const release = () => {
+    active.delete(controller)
+    signal?.removeEventListener('abort',abort)
+  }
   try {
     return await createLoopbackTunnel({
       environment: API_ENVIRONMENT,
       signal: controller.signal,
       onClose(reason) {
-        active.delete(controller)
+        release()
         onClose(reason)
       },
       async acquire({ signal }) {
         if (signal.aborted) throw new Error('GATEWAY_CANCELLED')
-        const receipt = await authenticatedApiRequest('/gateway/tickets', {
+        const accessToken = await getAccessToken(epoch)
+        assertSessionEpoch(epoch)
+        if (signal.aborted || !accessToken) throw new Error('GATEWAY_CANCELLED')
+        const receipt = await apiRequest('/gateway/tickets', {
           method: 'POST',
-          body: { equipmentId: id, protocol: 'winbox' }
+          body: { equipmentId: id, protocol: 'winbox' },
+          accessToken
         })
-        if (signal.aborted) throw new Error('GATEWAY_CANCELLED')
-        const accessToken = await getAccessToken()
+        assertSessionEpoch(epoch)
         if (signal.aborted) throw new Error('GATEWAY_CANCELLED')
         return { accessToken, ticket: receipt?.ticket, expiresAt: receipt?.expiresAt }
       }
     })
   } catch {
-    active.delete(controller)
+    controller.abort()
+    release()
     throw new Error('Não foi possível preparar a conexão administrativa.')
   }
 }
@@ -57,6 +67,7 @@ export async function openManagedSshLaunch(request, signal) {
   if (signal?.aborted || active.size >= MAX_TUNNELS) {
     throw new Error('Limite de conexões administrativas atingido ou sessão encerrada.')
   }
+  const epoch = sessionEpoch()
   const controller = new AbortController()
   const abort = () => controller.abort()
   signal?.addEventListener('abort', abort, { once: true })
@@ -69,11 +80,13 @@ export async function openManagedSshLaunch(request, signal) {
     const launch = await prepareManagedSshLaunch(request, {
       environment: API_ENVIRONMENT, signal: controller.signal,
       async acquire({ equipmentId, signal }) {
-        const accessToken = await getAccessToken()
+        const accessToken = await getAccessToken(epoch)
+        assertSessionEpoch(epoch)
         if (signal.aborted || !accessToken) throw new Error('GATEWAY_SSH_CANCELLED')
         const receipt = await apiRequest('/gateway/tickets', {
           method:'POST', body:{equipmentId,protocol:'ssh'}, accessToken
         })
+        assertSessionEpoch(epoch)
         if (signal.aborted) throw new Error('GATEWAY_SSH_CANCELLED')
         return {accessToken, ticket:receipt?.ticket, expiresAt:receipt?.expiresAt,
           sshFingerprint:receipt?.sshFingerprint}
