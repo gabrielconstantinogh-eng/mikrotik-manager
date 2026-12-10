@@ -26,12 +26,13 @@ export function createManagedWinboxAccess({ launch, enabled } = {}) {
   function registerWindow(owner, url) {
     if (windows.has(owner.id) || !withoutHash(url)) throw new Error('GATEWAY_WINDOW_CONFIG')
     const state = {owner, url:withoutHash(url), allowed:false, epoch:0, entries:new Set()}
-    windows.set(owner.id,state)
+    const ownerId=owner.id
+    windows.set(ownerId,state)
     owner.on('did-start-navigation',(event,_url,isInPlace,isMainFrame)=>{
       if ((event.isMainFrame??isMainFrame) && !(event.isSameDocument??isInPlace)) revoke(state)
     })
     owner.on('render-process-gone',()=>revoke(state))
-    owner.once('destroyed',()=>{revoke(state);windows.delete(owner.id)})
+    owner.once('destroyed',()=>{revoke(state);windows.delete(ownerId)})
   }
   function authorization(event) {
     let state
@@ -74,7 +75,11 @@ export function createManagedWinboxAccess({ launch, enabled } = {}) {
       throw new Error('Não foi possível abrir o WinBox de laboratório.')
     }
   }
-  return {registerWindow,authorization,open,revokeAll(){
+  function available(event) {
+    const state=trusted(event)
+    return state.allowed && enabled() === true
+  }
+  return {registerWindow,authorization,open,available,revokeAll(){
     for(const state of windows.values()) revoke(state)
   }}
 }
