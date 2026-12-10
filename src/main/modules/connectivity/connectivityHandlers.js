@@ -44,7 +44,7 @@ export function registerConnectivityHandlers() {
 
   ipcMain.handle('connectivity:check-all', async () => {
     if (API_ENVIRONMENT.name === 'lab') return []
-    const equipments = (await authenticatedApiRequest('/equipments')).filter(item => item.transport !== 'isolated')
+    const equipments = (await authenticatedApiRequest('/equipments')).filter(item => item.transport !== 'isolated' && item.administrativeAccess !== false && item.reservationId == null && (item.lifecycleStatus == null || item.lifecycleStatus === 'legacy'))
 
     return runWithConcurrency(
       equipments,
