@@ -1,0 +1,119 @@
+import { ipcMain } from 'electron'
+import { API_ENVIRONMENT } from '../../shared/http/apiClient.js'
+import { MAX_TERMINAL_TABS } from '../../../shared/terminalLimits.mjs'
+import { resolveDiagnostic } from './diagnosticResolver.mjs'
+import { prepareSshLaunch } from './sshResolver.mjs'
+import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClient.js'
+import { createTerminalSessionManager, validateId, validateSize } from './terminalSessionManager.mjs'
+
+const manager = createTerminalSessionManager()
+const windows = new Map()
+
+function withoutHash(url) {
+  try { const parsed = new URL(url); parsed.hash = ''; return parsed.href } catch { return null }
+}
+
+function trusted(event) {
+  const owner = event.sender
+  const state = windows.get(owner.id)
+  const frame = event.senderFrame
+  if (!state || owner.isDestroyed() || !frame || frame.parent !== null ||
+      withoutHash(frame.url) !== state.url) {
+    throw new Error('Origem do terminal não autorizada.')
+  }
+  return state
+}
+
+function authorized(event) {
+  const state = trusted(event)
+  if (!state.allowed) throw new Error('Entre na aplicação antes de abrir um terminal.')
+  return state
+}
+
+function revoke(owner, state) {
+  state.allowed = false
+  state.epoch++
+  state.pending.clear()
+  manager.closeOwner(owner)
+}
+
+export function registerTerminalWindow(owner, url) {
+  const state = { url: withoutHash(url), owner, allowed: false, epoch: 0, pending: new Map() }
+  const ownerId = owner.id
+  windows.set(ownerId, state)
+  owner.on('did-start-navigation', (event, _url, isInPlace, isMainFrame) => {
+    // Electron atual envia detalhes no evento; aceita a assinatura legada.
+    if ((event.isMainFrame ?? isMainFrame) && !(event.isSameDocument ?? isInPlace)) revoke(owner, state)
+  })
+  owner.on('render-process-gone', () => revoke(owner, state))
+  owner.once('destroyed', () => {
+    revoke(owner, state)
+    windows.delete(ownerId)
+  })
+}
+
+export function terminalAuthorization(event) {
+  let state
+  try { state = trusted(event) } catch { return () => {} }
+  const epoch = state.epoch
+  return user => {
+    if (state.epoch !== epoch || state.owner.isDestroyed()) return
+    if (!user) revoke(state.owner, state)
+    else state.allowed = true
+  }
+}
+
+export function revokeAllTerminalAccess() {
+  for (const state of windows.values()) revoke(state.owner, state)
+  manager.closeAll()
+}
+
+export function registerTerminalHandlers() {
+  ipcMain.handle('terminal:create', async (event, options) => {
+    const state = authorized(event)
+    const { id, cols, rows, diagnostic, ssh } = options || {}
+    validateId(id)
+    validateSize(cols, rows)
+    const epoch = state.epoch
+    if (state.pending.has(id) || state.pending.size >= MAX_TERMINAL_TABS) {
+      throw new Error('Limite de inicializações de terminal atingido.')
+    }
+    const ticket = {}
+    state.pending.set(id, ticket)
+    const ensurePending = () => {
+      if (authorized(event) !== state || state.epoch !== epoch || state.pending.get(id) !== ticket) {
+        throw new Error('Sessão encerrada.')
+      }
+    }
+    try {
+      if (diagnostic != null && ssh != null) throw new Error('Selecione apenas um tipo de terminal.')
+      if (ssh != null && API_ENVIRONMENT.name === 'lab') throw new Error('SSH por cadastro depende do gateway administrativo.')
+      const launch = ssh != null
+        ? await prepareSshLaunch(ssh, authenticatedApiRequest)
+        : diagnostic != null ? resolveDiagnostic(diagnostic) : undefined
+      ensurePending()
+      let spawn
+      try {
+        const module = await import('node-pty')
+        spawn = module.spawn ?? module.default?.spawn
+        if (typeof spawn !== 'function') throw new Error('Módulo incompatível.')
+      } catch {
+        throw new Error('Node-PTY indisponível. Verifique a instalação e a recompilação para Electron.')
+      }
+      ensurePending()
+      return manager.create(event.sender, { id, cols, rows }, spawn, launch)
+    } finally {
+      if (state.pending.get(id) === ticket) state.pending.delete(id)
+    }
+  })
+  for (const method of ['write', 'resize', 'ack', 'close']) {
+    ipcMain.handle('terminal:' + method, (event, ...args) => {
+      const state = authorized(event)
+      if (method === 'close') {
+        validateId(args[0])
+        state.pending.delete(args[0])
+      }
+      manager[method](event.sender, ...args)
+    })
+  }
+}

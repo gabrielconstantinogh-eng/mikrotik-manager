@@ -1,12 +1,26 @@
 import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
+import { mkdirSync } from 'node:fs'
+import { API_ENVIRONMENT } from './shared/http/apiClient.js'
+import { registerProvisioningHandlers, registerProvisioningWindow } from './modules/provisioning/provisioningHandlers.js'
+
+// Separate all app data before Electron is ready. No production refresh token in lab.
+if (API_ENVIRONMENT.name === 'lab') {
+  const profile = app.getPath('userData') + '-lab'
+  mkdirSync(profile, { recursive: true, mode: 0o700 })
+  app.setPath('userData', profile)
+}
+import { pathToFileURL } from 'node:url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
-import { initializeDatabase } from './database/connection'
-import { registerEquipmentHandlers } from './ipc/equipmentHandlers'
-import { registerSecurityHandlers } from './ipc/securityHandlers'
-import { registerConnectivityHandlers } from './ipc/connectivityHandlers'
+import { registerEquipmentHandlers } from './modules/equipments/equipmentHandlers.js'
+import { registerConnectivityHandlers } from './modules/connectivity/connectivityHandlers.js'
+import { registerWinBoxHandlers } from './modules/winbox/winboxHandlers.js'
+import { registerAuthHandlers } from './modules/auth/authHandlers.js'
+import { registerMonitoringHandlers } from './modules/monitoring/monitoringHandlers.js'
+import { registerVpsHandlers } from './modules/vps/vpsHandlers.js'
+import { registerTerminalHandlers, registerTerminalWindow, revokeAllTerminalAccess } from './modules/terminal/terminalHandlers.js'
 
 function createWindow() {
   // Create the browser window.
@@ -31,6 +45,12 @@ function createWindow() {
     return { action: 'deny' }
   })
 
+  const rendererUrl = is.dev && process.env.ELECTRON_RENDERER_URL
+    ? process.env.ELECTRON_RENDERER_URL
+    : pathToFileURL(join(__dirname, '../renderer/index.html')).href
+  registerTerminalWindow(mainWindow.webContents, rendererUrl)
+  registerProvisioningWindow(mainWindow.webContents, rendererUrl)
+
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
@@ -49,12 +69,16 @@ app.whenReady().then(() => {
 
   //handlers
   try {
-    initializeDatabase() //inicializar database ao abrir aplicação
-    registerEquipmentHandlers() //inicializar CRUD de mikrotiks
-    registerSecurityHandlers() //inicializar handler de segurança em relação as senhas
+    registerEquipmentHandlers() // Inventário, sem cadastro manual ou exclusão direta
+    registerProvisioningHandlers()
     registerConnectivityHandlers() //inicializar handler de check de conectividade
+    registerWinBoxHandlers() //chamada para inicializar o handler de abertura do winbox
+    registerAuthHandlers()
+    registerMonitoringHandlers()
+    registerVpsHandlers()
+    registerTerminalHandlers()
   } catch (error) {
-    console.error('Erro ao inicializar banco de dados:', error)
+    console.error('Erro ao inicializar a aplicação:', error)
     app.quit()
     return
   }
@@ -81,6 +105,8 @@ app.whenReady().then(() => {
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.
+app.on('before-quit', revokeAllTerminalAccess)
+
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
