@@ -113,3 +113,30 @@ continua pendente decidir/implementar credenciais humanas individuais
 e temporárias, entrega segura sem argv, revogação e auditoria.
 A automação de senha do legado permanece como estava.
 Nenhuma tela ou handler WinBox alterado.
+
+## Homologação do launcher e integração experimental IPC
+
+Linux Mint, commit baf8d36: 12 testes aprovados, zero falhas, nenhum
+ignorado. git diff --check sem saída. Os cinco testes do launcher
+usam processo simulado, não validam login ou argumentos do WinBox real.
+
+Integração experimental no processo principal: managedWinboxAccess.mjs
+autoriza somente a janela registrada, frame principal e URL conhecida
+(ignora hash de navegação interna), com autorização obtida após
+login/restore e invalidada por navegação principal, perda do renderer,
+destruição da janela, logout ou before-quit. Epoch impede reativação
+por retorno de autenticação antigo. Uma sessão/preparação por janela.
+O handler winbox:open no lab só aceita equipamento '3' (LAB-FINAL);
+não permite host, porta, credencial ou comando arbitrários. Exige
+MKM_API_ENV=lab, MKM_GATEWAY_NATIVE_LAB=1 e app não empacotado.
+Produção segue o caminho legado anterior. O opt-in não habilita
+o backend, nem prova a associação do ID 3 à reserva 4; essa associação
+deve ser confirmada no banco de laboratório antes de habilitar.
+Ainda não altera a interface: uso experimental posteriormente por
+chamada explícita à API preload na janela autenticada, sem senha.
+Não executar até concluir a implantação isolada do backend.
+
+Três testes novos de autorização/revogação por janela com objetos
+simulados, esperados 15 aprovados no total. Não comprovam eventos
+Electron reais, nem isolamento do cliente local que disputa a porta.
+Flag permanece ausente por padrão. Nenhuma dependência alterada.
