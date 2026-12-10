@@ -89,7 +89,7 @@ export default function TerminalEmulator({ onStatus, visible, clearVersion, diag
       if (disposed) return
       try {
         if (visibility.current && host.current?.clientWidth && host.current?.clientHeight) fit.fit()
-        if (launch.current.managedSsh) terminal.writeln('[SSH] Gateway: identidade do servidor verificada por pin; use sua chave pessoal.\r\n')
+        if (launch.current.managedSsh) terminal.writeln('[SSH] Gateway: a identidade do servidor será verificada por pin; use sua chave pessoal.\r\n')
         if (launch.current.ssh) terminal.writeln('[SSH] Confira a identidade do equipamento antes de confirmar uma chave nova.\r\n')
         requested = true
         const result = await api.create({ id, cols: terminal.cols, rows: terminal.rows, ...launch.current })
