@@ -96,10 +96,10 @@ export default function SshConnectionPanel({ visible, disabled, onConnect, onMan
           </div>
           {error && <p className="text-xs text-amber-400">{error}</p>}
           <p className="text-xs text-slate-400">{disabled ? 'Limite de abas atingido.' :
-            managed ? 'Gateway de laboratório: LAB-FINAL, porta 22. Informe seu usuário RouterOS e use sua chave pessoal carregada no ssh-agent.' :
+            managed ? 'Gateway de laboratório: LAB-FINAL, porta 22. Informe seu usuário RouterOS (o mesmo do WinBox). Digite a senha no terminal quando solicitada ou use sua chave pessoal já autorizada.' :
             mode === 'legacy' ? 'Conexão pelo computador local. Confirme a identidade do roteador e autentique com sua chave SSH ou senha no terminal.' :
             mode === 'disabled' ? 'Gateway SSH de laboratório desabilitado.' : 'Modo de conexão não confirmado.'}</p>
-          <p className="text-xs text-slate-500">{managed ? 'A identidade do servidor é verificada automaticamente. Nenhuma senha ou chave privada é solicitada pelo MKM.' :
+          <p className="text-xs text-slate-500">{managed ? 'A identidade do servidor é verificada automaticamente. O MKM não cadastra nem armazena sua senha ou chave privada.' :
             'A senha cadastrada na API não é recuperada nesta versão. A porta SSH é independente da porta WinBox.'}</p>
         </div>
       )}
