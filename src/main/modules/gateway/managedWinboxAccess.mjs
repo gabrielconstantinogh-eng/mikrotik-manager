@@ -35,8 +35,7 @@ export function createManagedWinboxAccess({ launch, enabled } = {}) {
     owner.once('destroyed',()=>{revoke(state);windows.delete(ownerId)})
   }
   function authorization(event) {
-    let state
-    try {state=trusted(event)} catch {return ()=>{}}
+    const state=trusted(event)
     const epoch=state.epoch
     return user=>{
       if (state.epoch!==epoch || state.owner.isDestroyed()) return
