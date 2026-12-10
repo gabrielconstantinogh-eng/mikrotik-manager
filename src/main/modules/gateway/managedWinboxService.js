@@ -9,7 +9,7 @@ const access = createManagedWinboxAccess({
     process.env.MKM_GATEWAY_NATIVE_LAB === '1',
   launch: (equipmentId, signal, onClose) => launchManagedWinbox({
     environment: API_ENVIRONMENT, equipmentId, signal, onClose,
-    openTunnel: id => openManagedWinboxTunnel(id)
+    openTunnel: id => openManagedWinboxTunnel(id, signal)
   })
 })
 export const registerManagedWinboxWindow = access.registerWindow
