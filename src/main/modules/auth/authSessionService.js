@@ -72,7 +72,9 @@ async function refreshStored(session, check) {
   }
   try {
     const result = await apiRequest('/auth/refresh', {method:'POST',body:{refreshToken:session.refreshToken}})
-    check()
+    // Rotation may already have committed remotely. Preserve the rotated
+    // token for the queued logout/replacement to revoke; the gate rejects
+    // the obsolete caller and blocks reads until the replacement completes.
     const next = sessionFrom(result)
     await saveSession(next)
     return next
