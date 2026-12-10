@@ -1,3 +1,4 @@
+import { revokeAllGatewayTunnels } from '../gateway/gatewayTunnelService.js'
 import { ipcMain } from 'electron'
 import { terminalAuthorization, revokeAllTerminalAccess } from '../terminal/terminalHandlers.js'
 import { login, restoreSession, logout, getCurrentUser } from './authSessionService.js'
@@ -30,6 +31,7 @@ export function registerAuthHandlers() {
 
   ipcMain.handle('auth:logout', async () => {
     revokeAllTerminalAccess()
+    revokeAllGatewayTunnels()
     await logout()
     return { success: true }
   })
