@@ -1,0 +1,33 @@
+# Etapa 10 — Gateway administrativo: fechamento do Desktop
+
+**Data:** 10/12/2026. **Estado:** cenários 10.1–10.6 homologados em laboratório, regressão 10.7 pendente. Não é lançamento comercial.
+
+## Entregas
+
+- Main Process estabelece túnel TCP loopback efêmero, listener de uso único, WebSocket autenticado, sem redirecionamentos nem fallback de ambiente; cap de 16 túneis/preparações. WinBox recebe só o destino, usuário autentica no cliente nativo. OpenSSH via PTY valida pin RSA antes de autenticar; senha ou chave pessoal do técnico.
+- Conexões lista inventário completo, usa monitoramento da VPS para gerenciados, abre WinBox e nova aba SSH com usuário digitado, sem DevTools. Limite de seis abas preservado. Status observado não é autorização de gateway nem prova de porta aberta; erros diferentes de online/offline ainda aparecem como sem dados.
+- Retirado login automático legado: launcher não consulta endpoint de credenciais. API 034 desativa endpoint e bloqueia senha no inventário; credenciais técnicas de monitoramento continuam separadas.
+- Login/restore/logout exigem janela/frame confiável; troca de identidade revoga acessos locais. Gate serializa operações de sessão e vincula retries à época original. Cancelamento, fechamento da janela e logout encerram PTYs, listeners, clientes nativos gerenciados e túneis.
+- Sessões SaaS persistidas para restauração ao fechar a aplicação; logout explícito revoga a sessão remota quando confirmado. Não confundir fechar com logout. Não há auditoria de conteúdo de terminal, nem gravação intencional de senha humana pelo MKM.
+
+## Evidências
+
+| Cenário | Resultado observado |
+|---|---|
+| 10.3/10.4 | WinBox manual e SSH por chave e por senha no LAB-FINAL |
+| 10.5A | Interface integrada aprovada, 67/67 testes iniciais; correções de JSX/teste de parser aplicadas |
+| 10.5B | Migration 034 homologada no backend físico, coleta REST preservada |
+| 10.6A | Revogação central simultânea, sessões 11/12; novos acessos negados até restauração |
+| 10.6B | 71/71 testes gateway/terminal, sessões 15–18 fechadas ao sair e fechar app; pin divergente rejeitado antes da autenticação, sessão de teste SaaS revogada (gateway 19) |
+
+Ver [histórico detalhado](gateway-administrativo-etapa-10-electron.md). Correção aecbc05 torna close tardio pós-logout idempotente sem permitir ação de janela revogada. Pendente validação final. Warning MODULE_TYPELESS_PACKAGE_JSON conhecido; não alterar tipo global de módulos por isso.
+
+## Regressão e merge
+
+No worktree Mint, fechar aplicativo anterior, atualizar branch, confirmar HEAD remoto e diff limpo. Executar todos os arquivos *.test.js/mjs/cjs na pasta tests; não executar probes físicos interativos como testes unitários. Iniciar npm run dev com MKM_API_ENV=lab, MKM_GATEWAY_NATIVE_LAB=1 e MKM_GATEWAY_SSH_LAB=1, usando encaminhamento SSH local já existente para a API. Conferir login/restauração, páginas, abrir SSH e realizar logout, observando ausência de log terminal:close. Não é necessário repetir revogação central ou pin negativo já comprovados. Manter build e empacotamento fora desta etapa (preferência de desenvolvimento até MVP). Registrar SHA, totais e resultado visual antes de aprovar PR para main; backend também precisa concluir regressão. Não promover produção.
+
+## Limites e pendências de promoção
+
+Acesso gerenciado físico apenas LAB-FINAL id 3/reserva 4 em Linux/dev/lab, caminho do WinBox fixo para o ambiente do operador. Não é suporte multiplataforma. Sem fallback direto em lab. Gate ainda depende de estação confiável: outro processo local pode disputar listener loopback; WinBox não tem pin de host independente do MKM. Senha SSH digitada passa por PTY/IPC em memória; cache nativo externo deve ser tratado pelo operador. Legado direto fora de lab não possui revogação central. Revisar dependências (auditoria anterior registrou 13 alertas de desenvolvimento, zero em omit=dev; não equivale a estado atual), empacotamento, segurança local, escopo real, observabilidade e revisão de credenciais/backup históricos antes da promoção. Não habilitar flags de produção por este merge.
+
+Regressão final ainda não executada; atualizar recibos e documentação após evidência.
