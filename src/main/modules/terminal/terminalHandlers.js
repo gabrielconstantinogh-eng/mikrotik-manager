@@ -55,8 +55,7 @@ export function registerTerminalWindow(owner, url) {
 }
 
 export function terminalAuthorization(event) {
-  let state
-  try { state = trusted(event) } catch { return () => {} }
+  const state = trusted(event)
   const epoch = state.epoch
   return user => {
     if (state.epoch !== epoch || state.owner.isDestroyed()) return
