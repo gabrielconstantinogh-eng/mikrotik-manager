@@ -328,3 +328,33 @@ senha humana é armazenada. UI e handshake físico ainda não
 executados. Não ampliar escopo, habilitar senha SSH ou alterar
 usuário técnico de manutenção. Não repetir testes já aprovados
 isoladamente; regressão conjunta ao atualizar o worktree.
+
+### Etapa 10.4E — senha no terminal, sem cofre humano
+
+Prova física 10/12/2026: terminal integrado mostra prompt
+[mkm-ssh-lab@LAB-MIKROTIK], RouterOS 7.22.2; autenticação por
+chave pessoal aprovada na captura. Recibos de encerramento e
+prova negativa de handshake continuam pendentes.
+Decisão explícita: técnico seleciona equipamento, informa
+usuário RouterOS (mesmo do WinBox se possuir policy ssh),
+digita senha diretamente no prompt OpenSSH. Não gerar/importar
+chave humana obrigatoriamente; quem já tem chave pode usar
+OpenSSH/ssh-agent. pinnedSshLaunch: PreferredAuthentications
+=password,publickey, PasswordAuthentication=yes, BatchMode=no,
+NumberOfPasswordPrompts=1 por processo. Keyboard-interactive,
+GSSAPI, hostbased, forwarding e configurações externas continuam
+desabilitados; pin e StrictHostKeyChecking=yes inalterados.
+Sem prompt de confirmação de host novo/TOFU. Não adicionar
+senha à estrutura managedSsh, ticket, argv, ambiente, logs ou
+banco. Entrada digitada atravessa xterm/IPC/PTY local em memória
+até o OpenSSH; não equivale a isolamento de um renderer
+comprometido ou proteção contra keylogger local. Backend recebe
+SSH cifrado; não implementar gravação da entrada/transcrição.
+UI orienta prompt nativo e chave opcional. Teste ssh -G atualizado.
+Senha é opção somente se RouterOS aceitar; não mudar políticas
+do roteador pelo desktop, não fazer fallback inseguro.
+Ainda restrito ao LAB-FINAL/dev, sem nova dependência.
+Regressão anterior 59 aprovada; executar testes gateway/terminal
+conjuntos após atualização. A prova física por senha ainda está
+pendente, assim como migração do fluxo legado que armazena
+credenciais humanas e revisão de isolamento local.
