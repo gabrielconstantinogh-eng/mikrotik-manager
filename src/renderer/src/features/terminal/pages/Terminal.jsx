@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import { useReducer, useState } from 'react'
+import { useState } from 'react'
 import { TerminalIcon, Plus, Maximize2, Minimize2, Trash2, Eraser } from 'lucide-react'
 import Header from '../../../shared/components/Header.jsx'
 import TerminalEmulator from '../components/TerminalEmulator.jsx'
@@ -7,14 +7,13 @@ import TerminalTabs from '../components/TerminalTabs.jsx'
 import QuickDiagnostics from '../components/QuickDiagnostics.jsx'
 import SshConnectionPanel from '../components/SshConnectionPanel.jsx'
 import MkmConsole from '../components/MkmConsole.jsx'
-import { initialTerminalState, terminalReducer, tabLabel } from '../utils/terminalState.mjs'
+import { tabLabel } from '../utils/terminalState.mjs'
 import { MAX_TERMINAL_TABS } from '../../../../../shared/terminalLimits.mjs'
 
 const labels = { starting: 'Iniciando', active: 'Sessão ativa', closed: 'Sessão encerrada', error: 'Erro na sessão' }
 const actionClass = 'flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40'
 
-export default function Terminal({ visible }) {
-  const [state, dispatch] = useReducer(terminalReducer, undefined, initialTerminalState)
+export default function Terminal({ visible, state, dispatch })
   const [expanded, setExpanded] = useState(false)
   const [confirmClose, setConfirmClose] = useState(false)
   const active = state.tabs.find(tab => tab.id === state.activeId)
