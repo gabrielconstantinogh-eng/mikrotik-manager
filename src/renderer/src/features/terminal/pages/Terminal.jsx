@@ -23,6 +23,7 @@ export default function Terminal({ visible }) {
   const add = () => dispatch({ type: 'add', id: crypto.randomUUID() })
   const runDiagnostic = (diagnostic, name) => dispatch({ type: 'add', id: crypto.randomUUID(), diagnostic, name })
   const connectSsh = (ssh, name) => dispatch({ type: 'add', id: crypto.randomUUID(), ssh, name })
+  const connectManagedSsh = (managedSsh, name) => dispatch({ type: 'add', id: crypto.randomUUID(), managedSsh, name })
 
   function openMkm() {
     const existing = state.tabs.find(tab => tab.mkm)
@@ -63,7 +64,7 @@ export default function Terminal({ visible }) {
           </div>
         </div>
         <QuickDiagnostics visible={visible} disabled={state.tabs.length >= MAX_TERMINAL_TABS} onRun={runDiagnostic} />
-        <SshConnectionPanel visible={visible} disabled={state.tabs.length >= MAX_TERMINAL_TABS} onConnect={connectSsh} />
+        <SshConnectionPanel visible={visible} disabled={state.tabs.length >= MAX_TERMINAL_TABS} onConnect={connectSsh} onManagedConnect={connectManagedSsh} />
         {active?.status.command && <div className="truncate border-b border-slate-800 px-4 py-1.5 font-mono text-xs text-slate-400" title={active.status.command}>$ {active.status.command}</div>}
         {confirmClose && state.tabs.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-4 py-3 text-xs text-slate-300">
@@ -79,7 +80,7 @@ export default function Terminal({ visible }) {
             <div key={tab.id} hidden={tab.id !== state.activeId} className="h-full min-h-0 min-w-0">
               {tab.mkm ? <MkmConsole visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion}
                 onLaunch={launchFromMkm} onClose={() => dispatch({ type: 'close', id: tab.id })} /> :
-                <TerminalEmulator visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion} diagnostic={tab.diagnostic} ssh={tab.ssh}
+                <TerminalEmulator visible={visible && tab.id === state.activeId} clearVersion={tab.clearVersion} diagnostic={tab.diagnostic} ssh={tab.ssh} managedSsh={tab.managedSsh}
                   onStatus={status => dispatch({ type: 'status', id: tab.id, status })} />}
             </div>
           ))}
@@ -96,7 +97,7 @@ export default function Terminal({ visible }) {
             <span className={live ? 'h-2 w-2 rounded-full bg-emerald-500' : 'h-2 w-2 rounded-full bg-slate-500'} />
             {live} {live === 1 ? 'sessão em execução' : 'sessões em execução'} · {state.tabs.length}/{MAX_TERMINAL_TABS} abas
           </span>
-          <span>{active ? tabLabel(active) + ' · ' + (active.ssh && active.status.state === 'active' ? 'Cliente SSH ativo' : labels[active.status.state]) + ' · ' : ''}{active?.mkm ? 'MKM CLI' : active?.ssh ? 'SSH remoto' : active?.diagnostic ? 'Diagnóstico local' : 'Local'} · UTF-8</span>
+          <span>{active ? tabLabel(active) + ' · ' + ((active.ssh || active.managedSsh) && active.status.state === 'active' ? 'Cliente SSH ativo' : labels[active.status.state]) + ' · ' : ''}{active?.mkm ? 'MKM CLI' : active?.managedSsh ? 'SSH via gateway' : active?.ssh ? 'SSH remoto' : active?.diagnostic ? 'Diagnóstico local' : 'Local'} · UTF-8</span>
         </div>
       </section>
     </>
