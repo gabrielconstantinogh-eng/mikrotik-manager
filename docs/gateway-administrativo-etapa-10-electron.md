@@ -175,3 +175,18 @@ cache, reconexão ou múltiplos sockets. Se falhar, registrar apenas
 erro não sensível e fase; não enviar senha/JWT/ticket. Fechar
 WinBox e verificar recibo central. Não abrir outras sessões
 WinBox durante a prova. Limpar conta temporária após teste.
+
+### WinBox físico: primeira prova aprovada
+
+10/12/2026: operador confirmou os sete itens da prova inicial.
+Capturas mostram IPC success/sessionId, endereço temporário
+127.0.0.1:42075 e usuário de teste mkm-winbox-lab ativo no RouterOS
+via WinBox com origem 10.10.0.1. A senha foi digitada manualmente.
+Erro SyntaxError no DevTools decorreu de comando RouterOS
+digitado no console JavaScript, não de falha do gateway.
+Remember password aparece marcado; não presumir ausência de
+cache nativo. Revogar a conta temporária após teste, remover
+eventual registro salvo e não reutilizar a senha.
+Recibos centrais e revogação ativa pendentes. Não declarar
+autenticação automática, proteção contra captura local ou
+prontidão de distribuição. Nenhuma alteração de código nesta rodada.
