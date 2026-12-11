@@ -57,9 +57,9 @@ export function preparePinnedSsh({
     }
   }
   try {
-    if (platform !== 'linux' || environment?.name !== 'lab' ||
-        environment.baseUrl !== 'http://127.0.0.1:13001' ||
-        equipmentId !== '3' || !tunnel || tunnel.host !== '127.0.0.1' ||
+    if (platform !== 'linux' || !(environment?.name === 'lab' && environment.baseUrl === 'http://127.0.0.1:13001' && equipmentId === '3' ||
+        environment?.name === 'production' && environment.baseUrl === 'https://162.35.42.197') ||
+        typeof equipmentId !== 'string' || validateEquipmentId(equipmentId) !== equipmentId || !tunnel || tunnel.host !== '127.0.0.1' ||
         !Number.isInteger(tunnel.port) || tunnel.port < 1 || tunnel.port > 65535 ||
         typeof tunnel.close !== 'function' || typeof tunnel.closed?.then !== 'function') {
       throw new Error('GATEWAY_SSH_REFUSED')
