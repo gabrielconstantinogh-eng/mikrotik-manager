@@ -1,6 +1,6 @@
 // Presentation-only policy. Actual access is authorized again by main
 // and the API at launch. Monitoring observations are not port probes.
-const MODES = new Set(['managed-lab', 'legacy', 'disabled'])
+const MODES = new Set(['managed-lab', 'managed-primary', 'legacy', 'disabled'])
 const MAX_OBSERVATION_AGE = 120000
 const validId = value => typeof value === 'string' && /^[1-9]\d{0,18}$/.test(value) &&
   BigInt(value) <= 9223372036854775807n
@@ -35,8 +35,8 @@ export function buildConnectionCards(inventory, {winboxMode, sshMode, monitoring
     seen.add(id)
     const managed = item.transport === 'isolated' || item.reservationId != null ||
       (item.lifecycleStatus != null && item.lifecycleStatus !== 'legacy')
-    const eligible = item.transport === 'isolated' && item.lifecycleStatus === 'managed' &&
-      id === '3' && item.reservationId === '4'
+    const eligible = mode => item.transport === 'isolated' && item.lifecycleStatus === 'managed' &&
+      validId(item.reservationId) && (mode === 'managed-primary' || mode === 'managed-lab' && id === '3' && item.reservationId === '4')
     const legacy = !managed && item.administrativeAccess !== false
     const row = monitor.get(id)
     const current = observation(row?.host === item.host ? row : null, monitoring?.as_of)
@@ -51,8 +51,8 @@ export function buildConnectionCards(inventory, {winboxMode, sshMode, monitoring
       checkedAt: managed ? current.checkedAt : direct?.checkedAt ?? null,
       source: managed ? 'monitoring' : direct ? 'direct' : 'unknown',
       ping: direct?.ping ?? null, winbox: direct?.winbox ?? null,
-      canWinbox: managed ? eligible && wb === 'managed-lab' : legacy && wb === 'legacy' && direct?.winbox?.open === true,
-      canSsh: managed && eligible && ssh === 'managed-lab',
+      canWinbox: managed ? eligible(wb) : legacy && wb === 'legacy' && direct?.winbox?.open === true,
+      canSsh: managed && eligible(ssh),
       lifecycleStatus:item.lifecycleStatus ?? (managed ? 'unknown' : 'legacy')
     })
   }
@@ -60,7 +60,7 @@ export function buildConnectionCards(inventory, {winboxMode, sshMode, monitoring
 }
 
 export function managedSshTabRequest(card, username) {
-  if (!card?.managed || card.canSsh !== true || card.id !== '3' || !humanSshUsername(username)) {
+  if (!card?.managed || card.canSsh !== true || !validId(card.id) || !humanSshUsername(username)) {
     throw new Error('Conexão SSH não disponível ou usuário inválido.')
   }
   return {managedSsh:{equipmentId:card.id,username},name:'SSH · '+card.name}
