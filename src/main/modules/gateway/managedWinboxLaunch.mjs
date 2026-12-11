@@ -4,13 +4,14 @@ import { randomUUID } from 'node:crypto'
 
 const WINBOX_PATH = '/home/gabriel/Área de trabalho/WinBox'
 
-// Lab-only native login experiment. No credential arguments, maintenance
+// Native login over the selected administrative gateway. No credential arguments, maintenance
 // account, IPC registration, or fallback to direct equipment addresses.
 export async function launchManagedWinbox({
   environment, equipmentId, openTunnel, signal, onClose = () => {},
   spawn = nodeSpawn, checkExecutable = path => accessSync(path, constants.X_OK)
 } = {}) {
-  if (environment?.name !== 'lab' || environment.baseUrl !== 'http://127.0.0.1:13001' ||
+  if (!(environment?.name === 'lab' && environment.baseUrl === 'http://127.0.0.1:13001' ||
+        environment?.name === 'production' && environment.baseUrl === 'https://162.35.42.197') ||
       typeof equipmentId !== 'string' || !/^[1-9][0-9]{0,18}$/.test(equipmentId) ||
       BigInt(equipmentId)>9223372036854775807n ||
       typeof openTunnel !== 'function' || typeof onClose !== 'function' || signal?.aborted) {
