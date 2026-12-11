@@ -11,6 +11,7 @@
     "test": "node --test",
     "start": "electron-vite preview",
     "dev": "electron-vite dev",
+    "dev:primary": "MKM_API_ENV=production MKM_PROVISIONING_PRIMARY=1 MKM_GATEWAY_NATIVE_PRIMARY=1 MKM_GATEWAY_SSH_PRIMARY=1 electron-vite dev",
     "build": "electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
