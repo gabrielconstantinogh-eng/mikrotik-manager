@@ -2,19 +2,19 @@
 
 Aplicação desktop para gerenciamento e monitoramento centralizado de equipamentos MikroTik. Desenvolvida com Electron e React, integra a operação dos técnicos a uma API REST autenticada, hospedada em uma VPS Ubuntu com PostgreSQL.
 
-**Marco de desenvolvimento (10/12/2026):** Gateway administrativo WinBox/SSH — etapas 10.1–10.6 homologadas nos cenários previstos em laboratório físico RouterOS 7.22.2 e Linux Mint. Regressão final 10.7 aprovada (97/97 testes Desktop, zero falhas/skips; API 516/524, zero falhas, oito skips opt-in). Não corresponde a implantação em produção, lançamento comercial ou homologação multiplataforma.
+**Marco estável (13/12/2026) — Etapa 11:** ambiente principal implantado e homologado em Linux Mint e RouterOS 7.22.2. Desktop `6c86d52`, API `a9782b2`, PostgreSQL migrations 001–038. Não corresponde a lançamento comercial ou homologação multiplataforma.
 
 ## Visão geral
 
-O projeto nasceu para facilitar o cadastro de roteadores, a verificação de conectividade e a abertura automatizada do WinBox. A persistência anteriormente local em SQLite foi substituída pela API centralizada, permitindo que diferentes estações de trabalho utilizem os mesmos registros. A etapa atual acrescenta a coleta autônoma de métricas, o histórico de incidentes e uma interface completa de monitoramento.
+O projeto nasceu para facilitar o cadastro de roteadores, a verificação de conectividade e a abertura automatizada do WinBox. A persistência anteriormente local em SQLite foi substituída pela API centralizada, permitindo que diferentes estações de trabalho utilizem os mesmos registros. A evolução acrescentou a coleta autônoma de métricas, o histórico de incidentes e uma interface completa de monitoramento.
 
 ### Funcionalidades
 
 | Área | Funcionalidades |
 |---|---|
 | Autenticação | Login, restauração da sessão, renovação de tokens e logout. |
-| Equipamentos | Inventário, edição de metadados, favoritos e provisionamento/desprovisionamento controlados no laboratório. |
-| Conexões | Acesso WinBox e SSH gerenciado no laboratório; estado do monitoramento da VPS. Legado direto separado, sem login automático. |
+| Equipamentos | Inventário, edição de metadados, favoritos e provisionamento/desprovisionamento controlados; provisionamento real homologado no principal. |
+| Conexões | Acesso WinBox e SSH gerenciado no ambiente principal; estado do monitoramento da VPS. Legado direto separado, sem login automático. |
 | Dashboard | Indicadores globais, distribuição de estados, equipamentos que exigem atenção, incidentes ativos e recentes. |
 | Monitoramento | Overview paginado, pesquisa na página, detalhes individuais e atualização periódica. |
 | Recursos | CPU, memória RAM, armazenamento e uptime. |
@@ -87,7 +87,7 @@ Pré-requisitos: Node.js e npm compatíveis com as dependências do `package.jso
 ```bash
 npm ci
 npm test
-npm run dev
+npm run dev:primary
 ```
 
 O Node-PTY é nativo. No Linux, se necessário, instale `build-essential` e `python3` e execute `npx electron-rebuild -f -w node-pty`. Diagnósticos usam ferramentas do sistema (ping, traceroute, nslookup, nc, ip e wg) e o cliente OpenSSH. Ferramentas opcionais no Mint: `sudo apt install traceroute dnsutils netcat-openbsd wireguard-tools openssh-client`. Não execute o Electron como root.
@@ -110,6 +110,35 @@ npm run build:linux
 Os comandos de empacotamento para Windows e macOS também existem no `package.json`, mas a distribuição multiplataforma, o caminho portátil do WinBox e o instalador final ainda não foram homologados. `npm run format` modifica arquivos; execute apenas quando desejar aplicar formatação e revisar seu diff.
 
 A URL da API é mantida no cliente HTTP do Main Process (`src/main/shared/http/apiClient.js`). Não coloque tokens, senhas, chaves privadas ou arquivos de sessão no repositório. Não desabilite a validação TLS para contornar problemas de conectividade.
+
+## Ambiente principal — execução de desenvolvimento
+
+`npm run dev:primary` seleciona a API principal e habilita explicitamente provisionamento, WinBox e SSH gerenciados. O comando padrão `npm run dev` permanece disponível com seu comportamento original. O modo principal equivale a:
+
+```bash
+MKM_API_ENV=production MKM_PROVISIONING_PRIMARY=1 MKM_GATEWAY_NATIVE_PRIMARY=1 MKM_GATEWAY_SSH_PRIMARY=1 electron-vite dev
+```
+
+Não é necessário build para trabalhar rumo ao MVP. Para equipamentos gerenciados, os fluxos administrativos passam pelo gateway central; o acesso direto legado permanece distinto e pode depender da VPN da estação. Não desabilitar TLS, não usar senha humana salva no cadastro e não aceitar mudança de chave SSH automaticamente.
+
+## Etapa 11 — estabilização e evidências
+
+| Marco | Resultado |
+|---|---|
+| Desktop `6c86d52a6ef437e039339968dc867cfe8d93958a` | 100 testes aprovados, sem falhas |
+| API `a9782b2a9181cf9859fd0d3ded021843d2b7c0dc` | 539/547 aprovados, 8 opt-in não executados, sem falhas |
+| PostgreSQL | 38 migrations; privilégios temporários da ativação removidos |
+| Ambiente principal | hub isolado, runtime versionado, systemd persistente |
+| Provisionamento real | LAB-MIKROTIK, reserva 1, inventário 4; coleta, WinBox e SSH homologados |
+| Renovação TLS | novo certificado confirmado independentemente em 13/12/2026; antigo revogado logicamente |
+| Pós-renovação | 5/5 verificações aprovadas |
+| Pós-promoção final | 7/7: login, inventário, online, coleta, histórico, WinBox e SSH |
+
+A renovação antecipada foi autorizada por DBA para um certificado específico. Uma configuração ausente da chave AES do verificador foi corrigida; o job retomou sem recriar CSR nem flexibilizar TLS. A janela natural de 30 dias foi validada em SQL, não observada no vencimento natural. A recuperação após reboot foi comprovada na release anterior; a última promoção não exigiu novo reboot.
+
+A atualização de dependências Desktop preservou compatibilidade e removeu a vulnerabilidade crítica de cross-spawn. Última auditoria registrada: 12 vulnerabilidades (11 moderadas, 1 alta, nenhuma crítica), zero em npm audit --omit=dev. Isso não comprova segurança do Electron em desenvolvimento ou do artefato distribuído. Não executar npm audit fix --force indiscriminadamente; revisar tar, electron-builder, glob/minimatch e avisos de instalação de módulos nativos antes de distribuir. Node-PTY reconstruído e modo dev homologado no Linux Mint. Avisos de ESLint e tipo de módulo permanecem.
+
+O código da aplicação permanece no commit homologado; commits de documentação não exigem nova implantação. Consulte o [README da API](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-api) para operação, backups, matriz de autoridade, configuração do verificador e histórico.
 
 ## Monitoramento e dados históricos
 
@@ -137,7 +166,7 @@ MKM CLI: `help`, `devices [página]`, `status`, `info ID`, `ping ID`, `trace ID`
 
 ## Segurança e limitações
 
-As requisições autenticadas passam pelo Main Process; o renderer utiliza métodos específicos do preload. O servidor valida os tokens e mantém sessões revogáveis. Credenciais técnicas REST permanecem criptografadas no backend e a senha nunca é devolvida pela leitura de configurações. O gateway não cadastra ou recupera senhas humanas do RouterOS; a migration 034 impede armazená-las nos campos antigos do inventário. Produção ainda não recebeu essa migration. A sessão desktop utiliza Electron `safeStorage` no código-base publicado. Esses controles não substituem uma auditoria integral de segurança.
+As requisições autenticadas passam pelo Main Process; o renderer utiliza métodos específicos do preload. O servidor valida os tokens e mantém sessões revogáveis. Credenciais técnicas REST permanecem criptografadas no backend e a senha nunca é devolvida pela leitura de configurações. O gateway não cadastra ou recupera senhas humanas do RouterOS; a migration 034 impede armazená-las nos campos antigos do inventário. O ambiente principal recebeu essa migration e está na 038. A sessão desktop utiliza Electron `safeStorage` no código-base publicado. Esses controles não substituem uma auditoria integral de segurança.
 
 - O estado UP de uma interface não comprova a disponibilidade de seu provedor. A sondagem WAN permanece diagnóstica enquanto o isolamento multi-WAN não estiver homologado.
 - Um handshake antigo não prova que um túnel WireGuard esteja indisponível.
@@ -175,8 +204,30 @@ Os testes puros não substituem validação da UI, empacotamento, segurança ou 
 - [Diário de 29/11/2026 — migração do SQLite](docs/diario-dev-29-11-2026.md)
 - Diários anteriores na pasta `docs/`.
 
-Repositório do backend: [mikrotik-manager-api](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-api). Referência histórica anterior ao provisionamento: `2d2fc92`. A Etapa 10 usa a branch `feature/administrative-gateway` do backend até o merge homologado. O repositório [mikrotik-manager-simulator](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-simulator) contém os benchmarks.
+Repositório do backend: [mikrotik-manager-api](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-api). Referência histórica anterior ao provisionamento: `2d2fc92`. A Etapa 10 e a estabilização posterior integram a linha de desenvolvimento atual. O repositório [mikrotik-manager-simulator](https://github.com/gabrielconstantinogh-eng/mikrotik-manager-simulator) contém os benchmarks.
 
 ## Próximas fases
 
-Retomar as demais páginas do Desktop rumo ao MVP interno e, posteriormente, homologar Windows, empacotamento, segurança, auditoria SSH, isolamento WAN, armazenamento anual e distribuição. A regressão final da Etapa 10 foi aprovada no laboratório. Implantação em produção e distribuição permanecem separadas.
+Retomar as demais páginas do Desktop rumo ao MVP interno e, posteriormente, homologar Windows, empacotamento, segurança, auditoria SSH, isolamento WAN, armazenamento anual e distribuição. A regressão final da Etapa 10 foi aprovada no laboratório. O ambiente principal interno foi implantado; distribuição comercial permanece separada.
+
+## Índice integral dos documentos históricos
+
+- [arquitetura desktop](docs/arquitetura-desktop.md)
+- [diario dev 29 11 2026](docs/diario-dev-29-11-2026.md)
+- [diario dev_07 12 26](docs/diario-dev_07-12-26.md)
+- [diario dev_08 12 26](docs/diario-dev_08-12-26.md)
+- [diario dev_14 11 26](docs/diario-dev_14-11-26.md)
+- [diario dev_15 11 26](docs/diario-dev_15-11-26.md)
+- [diario dev_15 11 26_pt2](docs/diario-dev_15-11-26_pt2.md)
+- [diario dev_28 11 26](docs/diario-dev_28-11-26.md)
+- [documentacao servidor ubuntu mikrotik manager](docs/documentacao-servidor-ubuntu-mikrotik-manager.md)
+- [fechamento etapa 10](docs/fechamento-etapa-10.md)
+- [gateway administrativo etapa 10 electron](docs/gateway-administrativo-etapa-10-electron.md)
+- [integracao api monitoramento](docs/integracao-api-monitoramento.md)
+- [integracao minha vps](docs/integracao-minha-vps.md)
+- [provisionamento etapa 9 fechamento electron](docs/provisionamento-etapa-9-fechamento-electron.md)
+- [provisionamento etapa 9 interface](docs/provisionamento-etapa-9-interface.md)
+- [sincronizacao monitoramento](docs/sincronizacao-monitoramento.md)
+- [terminal integrado](docs/terminal-integrado.md)
+
+Os diários e documentos anteriores registram o estado da época; não executar seus procedimentos sem conferir o perfil e a release atuais.

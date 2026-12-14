@@ -4,8 +4,8 @@ function withoutHash(url) {
   try { const parsed = new URL(url); parsed.hash = ''; return parsed.href } catch { return null }
 }
 
-export function createManagedWinboxAccess({ launch, enabled } = {}) {
-  if (typeof launch !== 'function' || typeof enabled !== 'function') throw new Error('GATEWAY_ACCESS_CONFIG')
+export function createManagedWinboxAccess({ launch, enabled, eligible = id => id === '3' } = {}) {
+  if (typeof launch !== 'function' || typeof enabled !== 'function' || typeof eligible !== 'function') throw new Error('GATEWAY_ACCESS_CONFIG')
   const windows = new Map()
   function trusted(event) {
     const owner = event?.sender
@@ -45,9 +45,9 @@ export function createManagedWinboxAccess({ launch, enabled } = {}) {
   }
   async function open(event,equipmentId) {
     const state=trusted(event)
-    // Physical test explicitly limited to the known lab equipment.
-    if (!enabled() || !state.allowed || equipmentId!=='3' || state.entries.size!==0) {
-      throw new Error('Acesso WinBox de laboratório não autorizado.')
+    // Lab retains its fixed scope; primary delegates equipment authorization to API.
+    if (!enabled() || !state.allowed || typeof equipmentId !== 'string' || !/^[1-9][0-9]{0,18}$/.test(equipmentId) || BigInt(equipmentId)>9223372036854775807n || !eligible(equipmentId) || state.entries.size!==0) {
+      throw new Error('Acesso WinBox gerenciado não autorizado.')
     }
     const epoch=state.epoch
     const controller=new AbortController()
@@ -71,7 +71,7 @@ export function createManagedWinboxAccess({ launch, enabled } = {}) {
       controller.abort()
       session?.close()
       state.entries.delete(entry)
-      throw new Error('Não foi possível abrir o WinBox de laboratório.')
+      throw new Error('Não foi possível abrir o WinBox gerenciado.')
     }
   }
   function requireAuthorization(event) {

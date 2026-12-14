@@ -1,20 +1,22 @@
 import { createLoopbackTunnel } from './gatewayTunnel.mjs'
 import { preparePinnedSsh } from './pinnedSshLaunch.mjs'
-import { validateSshUsername } from '../terminal/sshResolver.mjs'
+import { validateSshUsername, validateEquipmentId } from '../terminal/sshResolver.mjs'
 
 const PIN = /^SHA256:[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]$/
 
-export function validateManagedSshRequest(request) {
+export function validateManagedSshRequest(request, environment = {name:'lab',baseUrl:'http://127.0.0.1:13001'}) {
   if (!request || typeof request !== 'object' || Array.isArray(request) ||
       Object.keys(request).sort().join(',') !== 'equipmentId,username' ||
-      request.equipmentId !== '3') {
+      typeof request.equipmentId !== 'string' ||
+      !(environment?.name === 'lab' && environment.baseUrl === 'http://127.0.0.1:13001' && request.equipmentId === '3' ||
+        environment?.name === 'production' && environment.baseUrl === 'https://162.35.42.197')) {
     throw new Error('GATEWAY_SSH_REFUSED')
   }
   const username = validateSshUsername(request.username)
   if (['mkm-maintenance', 'mkm-monitor'].includes(username.toLowerCase())) {
     throw new Error('GATEWAY_SSH_TECHNICAL_IDENTITY')
   }
-  return { equipmentId: '3', username }
+  return { equipmentId: validateEquipmentId(request.equipmentId), username }
 }
 
 // The authenticated ticket and pin must be obtained before OpenSSH starts.
@@ -25,8 +27,8 @@ export async function prepareManagedSshLaunch(request, {
   environment, signal, acquire, openTunnel = createLoopbackTunnel,
   prepare = preparePinnedSsh
 } = {}) {
-  const { equipmentId, username } = validateManagedSshRequest(request)
-  if (environment?.name !== 'lab' || environment.baseUrl !== 'http://127.0.0.1:13001' ||
+  const { equipmentId, username } = validateManagedSshRequest(request, environment)
+  if (
       signal?.aborted || typeof acquire !== 'function') {
     throw new Error('GATEWAY_SSH_REFUSED')
   }

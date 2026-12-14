@@ -70,14 +70,15 @@ export function revokeAllTerminalAccess() {
 }
 
 function managedSshEnabled() {
-  return !app.isPackaged && API_ENVIRONMENT.name === 'lab' &&
-    process.platform === 'linux' && process.env.MKM_GATEWAY_SSH_LAB === '1'
+  return !app.isPackaged && process.platform === 'linux' &&
+    (API_ENVIRONMENT.name === 'lab' && process.env.MKM_GATEWAY_SSH_LAB === '1' ||
+     API_ENVIRONMENT.name === 'production' && process.env.MKM_GATEWAY_SSH_PRIMARY === '1')
 }
 
 export function registerTerminalHandlers() {
   ipcMain.handle('terminal:connection-mode', event => {
     authorized(event)
-    return API_ENVIRONMENT.name === 'lab' ? (managedSshEnabled() ? 'managed-lab' : 'disabled') : 'legacy'
+    return API_ENVIRONMENT.name === 'lab' ? (managedSshEnabled() ? 'managed-lab' : 'disabled') : managedSshEnabled() ? 'managed-primary' : 'legacy'
   })
   ipcMain.handle('terminal:create', async (event, options) => {
     const state = authorized(event)
@@ -100,9 +101,9 @@ export function registerTerminalHandlers() {
       if ([diagnostic, ssh, managedSsh].filter(value => value != null).length > 1) {
         throw new Error('Selecione apenas um tipo de terminal.')
       }
-      if (ssh != null && API_ENVIRONMENT.name === 'lab') throw new Error('SSH por cadastro depende do gateway administrativo.')
+      if (ssh != null && (API_ENVIRONMENT.name === 'lab' || managedSshEnabled())) throw new Error('SSH por cadastro depende do gateway administrativo.')
       if (managedSsh != null && !managedSshEnabled()) {
-        throw new Error('SSH gerenciado de laboratório não autorizado.')
+        throw new Error('SSH gerenciado não autorizado.')
       }
       // Load the native PTY before obtaining a 60-second SSH ticket.
       ensurePending()

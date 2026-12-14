@@ -17,8 +17,8 @@ export function useProvisioning(environment,offset) {
   useEffect(()=>{
     let alive=true, timer, running=null
     const cache=new Map(), lifecycle=new Map()
-    setItems([]); setMore(false); setError(''); setLastChecked(null); setLoading(environment==='lab')
-    if(environment!=='lab')return
+    setItems([]); setMore(false); setError(''); setLastChecked(null); setLoading(['lab','production'].includes(environment))
+    if(!['lab','production'].includes(environment))return
     const cycle=(manual=false,preferred)=>{
       if(!alive)return
       if(running)return manual?running.then(()=>alive?cycle(true,preferred):undefined):running

@@ -25,10 +25,11 @@ export default function SshConnectionPanel({ visible, disabled, onConnect, onMan
     Promise.all([window.api.terminal.connectionMode(), window.api.equipment.list()]).then(([connectionMode, data]) => {
       if (cancelled) return
       if (!Array.isArray(data)) throw new Error('Resposta inválida.')
-      if (!['managed-lab', 'legacy', 'disabled'].includes(connectionMode)) throw new Error('Modo inválido.')
+      if (!['managed-lab', 'managed-primary', 'legacy', 'disabled'].includes(connectionMode)) throw new Error('Modo inválido.')
       setMode(connectionMode)
       setEquipments(data.filter(item => {
         if (!item?.id || typeof item.host !== 'string') return false
+        if (connectionMode === 'managed-primary') return item.transport === 'isolated' && item.lifecycleStatus === 'managed' && typeof item.reservationId === 'string' && /^[1-9][0-9]{0,18}$/.test(item.reservationId) && BigInt(item.reservationId)<=9223372036854775807n
         if (connectionMode === 'managed-lab') return String(item.id) === '3' &&
           item.transport === 'isolated' && item.lifecycleStatus === 'managed' && item.reservationId === '4'
         return connectionMode === 'legacy' && typeof item.username === 'string' &&
@@ -43,7 +44,7 @@ export default function SshConnectionPanel({ visible, disabled, onConnect, onMan
 
   const equipment = equipments.find(item => item.id === selected)
   const validPort = /^\d{1,5}$/.test(port) && Number(port) >= 1 && Number(port) <= 65535
-  const managed = mode === 'managed-lab'
+  const managed = mode === 'managed-lab' || mode === 'managed-primary'
   const validHuman = /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,149}$/.test(humanUser) &&
     !['mkm-maintenance', 'mkm-monitor'].includes(humanUser.toLowerCase())
   const canConnect = !disabled && !loading && Boolean(equipment) &&
@@ -97,7 +98,7 @@ export default function SshConnectionPanel({ visible, disabled, onConnect, onMan
           </div>
           {error && <p className="text-xs text-amber-400">{error}</p>}
           <p className="text-xs text-slate-400">{disabled ? 'Limite de abas atingido.' :
-            managed ? 'Gateway de laboratório: LAB-FINAL, porta 22. Informe seu usuário RouterOS (o mesmo do WinBox). Digite a senha no terminal quando solicitada ou use sua chave pessoal já autorizada.' :
+            managed ? 'Gateway administrativo, porta 22. Informe seu usuário RouterOS (o mesmo do WinBox). Digite a senha no terminal quando solicitada ou use sua chave pessoal já autorizada.' :
             mode === 'legacy' ? 'Conexão pelo computador local. Confirme a identidade do roteador e autentique com sua chave SSH ou senha no terminal.' :
             mode === 'disabled' ? 'Gateway SSH de laboratório desabilitado.' : 'Modo de conexão não confirmado.'}</p>
           <p className="text-xs text-slate-500">{managed ? 'A identidade do servidor é verificada automaticamente. O MKM não cadastra nem armazena sua senha ou chave privada.' :

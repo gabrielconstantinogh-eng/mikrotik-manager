@@ -5,8 +5,9 @@ import { launchManagedWinbox } from './managedWinboxLaunch.mjs'
 import { openManagedWinboxTunnel } from './gatewayTunnelService.js'
 
 const access = createManagedWinboxAccess({
-  enabled: () => !app.isPackaged && process.platform === 'linux' && API_ENVIRONMENT.name === 'lab' &&
-    process.env.MKM_GATEWAY_NATIVE_LAB === '1',
+  enabled: () => !app.isPackaged && process.platform === 'linux' && (API_ENVIRONMENT.name === 'lab' && process.env.MKM_GATEWAY_NATIVE_LAB === '1' ||
+    API_ENVIRONMENT.name === 'production' && process.env.MKM_GATEWAY_NATIVE_PRIMARY === '1'),
+  eligible: id => API_ENVIRONMENT.name === 'production' || API_ENVIRONMENT.name === 'lab' && id === '3',
   launch: (equipmentId, signal, onClose) => launchManagedWinbox({
     environment: API_ENVIRONMENT, equipmentId, signal, onClose,
     openTunnel: id => openManagedWinboxTunnel(id, signal)

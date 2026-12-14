@@ -63,7 +63,7 @@ export async function openManagedWinboxTunnel(equipmentId, signal, onClose = () 
 // Share the global cap with native WinBox. The same access token is used
 // for issuance and redemption; an expired token is not retried here.
 export async function openManagedSshLaunch(request, signal) {
-  validateManagedSshRequest(request)
+  validateManagedSshRequest(request, API_ENVIRONMENT)
   if (signal?.aborted || active.size >= MAX_TUNNELS) {
     throw new Error('Limite de conexões administrativas atingido ou sessão encerrada.')
   }

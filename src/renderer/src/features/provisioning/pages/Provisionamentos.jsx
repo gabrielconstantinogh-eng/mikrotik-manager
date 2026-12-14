@@ -59,7 +59,7 @@ export default function Provisionamentos({ environment, createOpen, onCloseCreat
     catch(e){setMutationError(e.message||'Cancelamento não confirmado. Atualize o estado.');await refresh()}
     finally{activeMutation.current=false;setBusy(false)}
   }
-  if (environment !== 'lab') return <div className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400"><ShieldCheck className="mb-3 text-blue-400" size={28}/><h2 className="mb-2 font-semibold text-white">Provisionamento em homologação</h2>Disponível no perfil de laboratório.</div>
+  if (!['lab','production'].includes(environment)) return <div className="rounded-xl border border-slate-800 bg-slate-900 p-6 text-sm text-slate-400"><ShieldCheck className="mb-3 text-blue-400" size={28}/><h2 className="mb-2 font-semibold text-white">Provisionamento desabilitado</h2>Disponível quando habilitado para este ambiente.</div>
   return <section className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold text-white">Reservas e ativações</h2><p className="mt-1 text-xs text-slate-400">Atualização automática · consultas em rodízio · {lastChecked?`Última consulta às ${new Date(lastChecked).toLocaleTimeString('pt-BR')}`:'Aguardando consulta'}</p></div><button disabled={loading || busy} onClick={refresh} className={secondary}><RefreshCw size={15} className={`mr-2 inline ${loading?'animate-spin':''}`}/>Atualizar</button></div>
     {(error||mutationError) && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{mutationError||error}</p>}

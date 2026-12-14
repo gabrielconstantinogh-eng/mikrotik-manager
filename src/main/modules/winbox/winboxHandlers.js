@@ -6,10 +6,10 @@ import { openWinBox } from './winboxService.js'
 export function registerWinBoxHandlers() {
   ipcMain.handle('winbox:connection-mode', event => {
     const enabled = managedWinboxAvailable(event)
-    return API_ENVIRONMENT.name === 'lab' ? (enabled ? 'managed-lab' : 'disabled') : 'legacy'
+    return API_ENVIRONMENT.name === 'lab' ? (enabled ? 'managed-lab' : 'disabled') : enabled ? 'managed-primary' : 'legacy'
   })
   ipcMain.handle('winbox:open', (event, equipmentId) => {
-    if (API_ENVIRONMENT.name === 'lab') return openManagedWinbox(event, equipmentId)
+    if (API_ENVIRONMENT.name === 'lab' || managedWinboxAvailable(event)) return openManagedWinbox(event, equipmentId)
     const sender = event.sender
     const ensureAuthorized = requireWinboxAuthorization(event)
 

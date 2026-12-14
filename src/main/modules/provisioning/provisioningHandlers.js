@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import { open, unlink } from 'node:fs/promises'
 import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClient.js'
 import { API_ENVIRONMENT } from '../../shared/http/apiClient.js'
@@ -11,10 +11,11 @@ export function registerProvisioningWindow(owner, url) {
   owner.once('destroyed', () => windows.delete(owner.id))
 }
 const environment = () => API_ENVIRONMENT
-function guard(event, labOnly = true) {
+const provisioningMode = () => environment().name === 'lab' ? 'lab' : !app.isPackaged && process.env.MKM_PROVISIONING_PRIMARY === '1' ? 'production' : 'disabled'
+function guard(event, requireEnabled = true) {
   const frame = event.senderFrame
   if (!windows.has(event.sender.id) || !frame || frame.parent !== null || withoutHash(frame.url) !== windows.get(event.sender.id)) throw new Error('Origem não autorizada.')
-  if (labOnly && environment().name !== 'lab') throw new Error('Provisionamento disponível somente no laboratório nesta etapa.')
+  if (requireEnabled && provisioningMode() === 'disabled') throw new Error('Provisionamento desabilitado neste ambiente.')
 }
 const listBudget = createReadBudget(20)
 const statusBudget = createReadBudget(24)
@@ -27,7 +28,7 @@ function readDecommission(result,key){
   return {id:key,status:result.status,...(typeof result.address_released==='boolean'?{address_released:result.address_released}:{})}
 }
 export function registerProvisioningHandlers() {
-  ipcMain.handle('provisioning:environment', event => { guard(event, false); return environment().name })
+  ipcMain.handle('provisioning:environment', event => { guard(event, false); return provisioningMode() })
   ipcMain.handle('provisioning:list', async (event, offset = 0) => {
     guard(event)
     listBudget()
