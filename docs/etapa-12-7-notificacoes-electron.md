@@ -32,3 +32,20 @@ reconsulta após resultado ambíguo. Testes JSX ampliados, ainda não
 executados. Visualização comum continua em preparação; dados e
 formulários exigem destinatário existente no lab. Próximo C.2:
 formulários de vinculação e laboratório integrado do broker.
+
+## Homologação do Lote B e implementação C.2
+Saída fornecida pelo usuário: revisão 5be395d, npm test 105/105,
+zero fail/skip, npm run dev:primary compilou main/preload e iniciou
+renderer; print confirmou tela. Warning MODULE_TYPELESS_PACKAGE_JSON
+não bloqueante; sem alteração global de package.json.
+C.2: formulários de vínculo Telegram (Chat ID privado) e email,
+confirmação email, instruções de confirmação no bot, renovação
+após expiração e reconsulta explícita. Sem armazenamento local de
+código/destino e sem retry automático após resultado ambíguo.
+Main exige lab de desenvolvimento + MKM_NOTIFICATION_LAB_CONFIG=1
++ MKM_NOTIFICATION_LAB_ENROLLMENT=1 para operações de vínculo.
+Formulários podem ser inspecionados no desktop comum, mas envio
+bloqueado. Não existe bot discovery automático nesta versão.
+API lab, broker em processo separado e confirmação via polling
+ainda precisam de integração C.3. Não habilitar flags em produção.
+C.1/C.2 testes e comportamento ainda não homologados.

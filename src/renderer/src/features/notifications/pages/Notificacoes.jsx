@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BellRing, Mail, Send, RefreshCw, ShieldCheck, Clock3, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
+import EnrollmentPanel from '../components/EnrollmentPanel.jsx'
 import RecipientConfiguration from '../components/RecipientConfiguration.jsx'
 import Header from '../../../shared/components/Header.jsx'
 
@@ -9,6 +10,8 @@ const stateLabel=r=>r.status==='revoked'?'Revogado':r.status==='pending'?'Aguard
 const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('pt-BR'):'—'
 
 export default function Notificacoes(){
+ const [enrollment,setEnrollment]=useState(null)
+ const [canEnroll,setCanEnroll]=useState(false)
  const [selected,setSelected]=useState(null)
  const [writable,setWritable]=useState(false)
  const [cursor,setCursor]=useState(null)
@@ -26,6 +29,9 @@ export default function Notificacoes(){
     const config=await window.api.notifications.configurationAvailable()
     if(!active)return
     setWritable(config===true)
+    const enrollmentEnabled=await window.api.notifications.enrollmentAvailable()
+    if(!active)return
+    setCanEnroll(enrollmentEnabled===true)
     const response=await window.api.notifications.recipients({limit:50,after:cursor})
     if(!active)return
     if(!response.ok){setResult({state:response.code==='unavailable'?'unavailable':'error'});return}
@@ -48,9 +54,11 @@ export default function Notificacoes(){
    {[{name:'Telegram',Icon:Send,description:'Alertas imediatos de incidentes e recuperação.'},{name:'E-mail',Icon:Mail,description:'Alertas imediatos e resumos diários de incidentes.'}].map(({name,Icon,description})=><section key={name} className={panel}>
     <div className="mb-4 flex items-center gap-3"><div className="rounded-xl bg-sky-500/10 p-3 text-sky-400"><Icon size={22}/></div><h2 className="text-base font-semibold">{name}</h2></div>
     <p className="text-sm text-slate-400">{description}</p>
-    <p className="mt-3 text-xs text-slate-500">Vinculação em preparação · configuração de destinatários existentes no laboratório.</p>
+    <p className="mt-3 text-xs text-slate-500">Vincule um destinatário e confirme o acesso ao canal.</p>
+    <button type="button" className={action+' mt-4'} onClick={()=>{setSelected(null);setEnrollment({channel:name==='E-mail'?'email':'telegram'})}}>Vincular {name}</button>
    </section>)}
   </div>
+  {enrollment&&<EnrollmentPanel key={enrollment.recipient?.id??enrollment.channel} channel={enrollment.channel} recipient={enrollment.recipient} available={ready&&canEnroll} onClose={()=>setEnrollment(null)} onChanged={()=>{setEnrollment(null);setSelected(null);setCursor(null);setPrevious([]);setRevision(v=>v+1)}}/>}
   <section className={panel}>
    <div className="mb-4 flex items-center gap-2"><BellRing size={19} className="text-sky-400"/><h2 className="font-semibold">Destinatários vinculados</h2></div>
    {result.state==='loading'&&<p role="status" className="py-8 text-center text-sm text-slate-400">Consultando notificações...</p>}
@@ -60,7 +68,8 @@ export default function Notificacoes(){
    {ready&&rows.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 py-4">
     <div><p className="text-sm font-medium">{r.channel==='email'?'E-mail':'Telegram'} · #{r.id}</p><p className="mt-1 text-xs text-slate-500">Criado em {date(r.created_at)}</p></div>
     <span className={'rounded-full px-3 py-1 text-xs '+(r.status==='verified'&&r.enabled?'bg-emerald-500/10 text-emerald-400':r.status==='pending'?'bg-amber-500/10 text-amber-400':'bg-slate-800 text-slate-400')}>{stateLabel(r)}</span>
-    {r.status!=='revoked'&&<button className={action} onClick={()=>setSelected(r.id)}>Configurar</button>}
+    {r.status!=='revoked'&&<button className={action} onClick={()=>{setEnrollment(null);setSelected(r.id)}}>Configurar</button>}
+    {r.status==='pending'&&<button className={action} onClick={()=>{setSelected(null);setEnrollment({channel:r.channel,recipient:r})}}>Confirmar vínculo</button>}
    </div>)}
    {ready&&<div className="mt-4 flex items-center justify-between gap-2 text-xs text-slate-400">
     <span>Página {previous.length+1} · {rows.length} registros</span>
