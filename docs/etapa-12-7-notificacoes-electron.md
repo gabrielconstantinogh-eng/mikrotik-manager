@@ -91,3 +91,13 @@ Pendências: revisão visual e regressão final Lote D, renovação,
 rebind, runtime systemd e testes de provedor real antes de produção.
 Encerrar Electron e túnel, Ctrl+C no script da VPS para remover o
 container descartável. Sem merge nem habilitação de produção.
+
+## Lote D — refinamento candidato
+Trava de interação entre painéis durante gravações, mensagens sanitizadas,
+feedback de alteração após fechar painel, botões indisponíveis em produção,
+aviso de laboratório, validade do desafio em tempo real, fechamento de
+configuração e projeção send_empty fail-closed. Testes unitários adicionados.
+Revogação permanece definitiva: usar desabilitação para pausa; rebind exige
+política separada. Chat ID ainda manual, com instrução ao administrador;
+descoberta automática depende de revisão do runtime do bot. Não executado
+nesta revisão. Sem alteração de flags de produção, sem merge.

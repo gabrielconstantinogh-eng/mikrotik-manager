@@ -27,3 +27,10 @@ test('preferences refuse empty digest and injected fields',()=>{
  assert.throws(()=>operations.updatePreferences('1',{...v,sendEmpty:true}))
  assert.throws(()=>operations.updatePreferences('1',{...v,timezone:'invalid'}))
 })
+
+test('preferences projection fails closed on unexpected empty digest',()=>{
+ const row={urgent_enabled:true,digest_enabled:true,send_empty:false,local_time:'18:00',timezone:'UTC'}
+ assert.equal(publicResult('preferences',row).send_empty,false)
+ assert.throws(()=>publicResult('preferences',{...row,send_empty:true}))
+ assert.throws(()=>publicResult('preferences',{...row,send_empty:undefined}))
+})

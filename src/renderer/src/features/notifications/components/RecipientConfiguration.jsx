@@ -1,10 +1,11 @@
 /* eslint-disable react/prop-types */
 import { useEffect, useRef, useState } from 'react'
 import { Settings, Router, Clock3, RefreshCw, AlertTriangle } from 'lucide-react'
+import { notificationError } from '../shared/notificationPresentation.mjs'
 const button='rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:border-sky-500 disabled:opacity-40 disabled:cursor-not-allowed'
 const input='rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 disabled:opacity-50'
 const initial={state:'loading'}
-export default function RecipientConfiguration({recipient, writable, onChanged}){
+export default function RecipientConfiguration({recipient, writable, onChanged, onClose, onBusy}){
  const [tab,setTab]=useState('equipments')
  const [page,setPage]=useState(initial)
  const [prefs,setPrefs]=useState(null)
@@ -36,33 +37,34 @@ export default function RecipientConfiguration({recipient, writable, onChanged})
  },[recipient.id,tab,cursor,revision])
  async function mutate(fn,{close=false}={}){
   if(!writable||lock.current)return
-  lock.current=true;setBusy(true);setMessage('')
+  lock.current=true;setBusy(true);onBusy(true);setMessage('')
   try{
    const r=await fn()
    if(!alive.current)return
    if(!r.ok){
-    setMessage('Não foi possível confirmar a alteração. Atualize os dados antes de repetir.')
+    setMessage(notificationError(r))
+    if(close){onChanged(notificationError(r));return}
     setRevision(v=>v+1);return
    }
    setMessage('Alteração confirmada.');setRevoke(false)
-   if(close)onChanged()
+   if(close)onChanged('Alteração confirmada.')
    else setRevision(v=>v+1)
-  }catch{if(alive.current){setMessage('Resultado não confirmado. Atualize antes de repetir.');setRevision(v=>v+1)}}
-  finally{lock.current=false;if(alive.current)setBusy(false)}
+  }catch{if(alive.current){if(close)onChanged('Resultado não confirmado. Consulte os dados atualizados antes de repetir.');else{setMessage('Resultado não confirmado. Atualize antes de repetir.');setRevision(v=>v+1)}}}
+  finally{lock.current=false;if(alive.current){setBusy(false);onBusy(false)}}
  }
  const verified=recipient.status==='verified'
- const canWrite=writable&&verified&&!busy
+ const canWrite=writable&&verified&&!busy&&page.state==='ready'
  const tabs=[['equipments','Equipamentos'],...(recipient.channel==='email'?[['preferences','Preferências'],['digests','Resumos']]:[]),['history','Histórico']]
  const rows=page.data?.items??[]
  return <section className="mt-5 rounded-xl border border-slate-800 bg-slate-900 p-5">
   <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><Settings size={18} className="text-sky-400"/>Configurar {recipient.channel==='email'?'e-mail':'Telegram'} #{recipient.id}</h2>
-  <button className={button} disabled={busy} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={15} className="inline mr-1"/>Atualizar</button></div>
+  <button className={button} disabled={busy} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={15} className="inline mr-1"/>Atualizar</button><button type="button" className={button} disabled={busy} onClick={onClose}>Fechar</button></div>
   {!writable&&<p className="mt-3 text-xs text-amber-300">Somente leitura neste ambiente. Alterações exigem laboratório habilitado.</p>}
   <div className="mt-4 flex flex-wrap gap-2">
    {verified&&<button className={button} disabled={!canWrite} onClick={()=>mutate(()=>window.api.notifications.state(recipient.id,!recipient.enabled),{close:true})}>{recipient.enabled?'Desabilitar alertas':'Habilitar alertas'}</button>}
    <button className={button+' text-rose-300'} disabled={!writable||busy||recipient.status==='revoked'} onClick={()=>setRevoke(true)}>Revogar destinatário</button>
   </div>
-  {revoke&&<div className="mt-3 rounded-lg border border-rose-500/30 p-3 text-sm"><p>A revogação remove autorizações e cancela pendências. O mesmo endereço não pode ser vinculado novamente nesta versão.</p><div className="mt-3 flex gap-2"><button className={button} disabled={busy} onClick={()=>setRevoke(false)}>Cancelar</button><button className={button+' text-rose-300'} disabled={busy||!writable} onClick={()=>mutate(()=>window.api.notifications.revoke(recipient.id),{close:true})}>Confirmar revogação</button></div></div>}
+  {revoke&&<div className="mt-3 rounded-lg border border-rose-500/30 p-3 text-sm"><p>A revogação remove autorizações e cancela pendências. Esta ação é definitiva nesta versão: o mesmo endereço não pode ser vinculado novamente. Para uma pausa temporária, desabilite os alertas.</p><div className="mt-3 flex gap-2"><button className={button} disabled={busy} onClick={()=>setRevoke(false)}>Cancelar</button><button className={button+' text-rose-300'} disabled={busy||!writable} onClick={()=>mutate(()=>window.api.notifications.revoke(recipient.id),{close:true})}>Confirmar revogação</button></div></div>}
   {message&&<p role="status" className="mt-3 text-xs text-slate-300">{message}</p>}
   <div className="mt-5 flex flex-wrap gap-2 border-b border-slate-800 pb-3">{tabs.map(([key,label])=><button key={key} className={button+(tab===key?' border-sky-500 text-sky-400':'')} disabled={busy} onClick={()=>{setTab(key);setCursor(null)}}>{label}</button>)}</div>
   {page.state==='loading'&&<p role="status" className="py-6 text-sm text-slate-400">Consultando...</p>}

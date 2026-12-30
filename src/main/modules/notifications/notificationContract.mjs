@@ -71,7 +71,7 @@ function project(row,kind){
   if(!['pending','verified','revoked'].includes(out.status))throw Error('Estado inválido.')
  }
  if(kind==='equipments'){bool(out.granted);bool(out.monitoring_enabled);if(typeof out.name!=='string')throw Error('Equipamento inválido.')}
- if(kind==='preferences')preferences({urgentEnabled:out.urgent_enabled,digestEnabled:out.digest_enabled,sendEmpty:false,localTime:out.local_time,timezone:out.timezone})
+ if(kind==='preferences')preferences({urgentEnabled:out.urgent_enabled,digestEnabled:out.digest_enabled,sendEmpty:out.send_empty,localTime:out.local_time,timezone:out.timezone})
  return out
 }
 export function publicResult(kind,row){
