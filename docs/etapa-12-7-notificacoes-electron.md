@@ -49,3 +49,18 @@ bloqueado. Não existe bot discovery automático nesta versão.
 API lab, broker em processo separado e confirmação via polling
 ainda precisam de integração C.3. Não habilitar flags em produção.
 C.1/C.2 testes e comportamento ainda não homologados.
+
+## C.3.2 — acesso interativo
+Script dev:notifications-lab seleciona API fixa loopback 13001,
+habilita config/enrollment no desenvolvimento e separa perfil
+-notifications-lab (sem reutilizar sessão de produção ou lab anterior).
+Após login, rota inicial redireciona para notificações. Túnel Node
+scripts/notification-lab-tunnel.mjs usa SSH já autenticado, host key
+conhecida, docker exec dentro de container descartável, sem porta
+pública. Requer chave SSH funcional em BatchMode e acesso docker.
+Não usar senha/conta de produção no Electron lab.
+Somente destinos de fixture integration@example.org e 987654321.
+Código email aparece no terminal da VPS; Telegram simulado via polling.
+Outras telas não fazem parte do backend interativo; não usá-las no lab.
+Sem entrega real ou workers de alertas; históricos podem ficar vazios.
+Testes pendentes, nenhuma mudança no ambiente produtivo.

@@ -8,7 +8,7 @@ import { registerProvisioningHandlers, registerProvisioningWindow } from './modu
 
 // Separate all app data before Electron is ready. No production refresh token in lab.
 if (API_ENVIRONMENT.name === 'lab') {
-  const profile = app.getPath('userData') + '-lab'
+  const profile = app.getPath('userData') + (process.env.MKM_NOTIFICATION_LAB_ENROLLMENT === '1' ? '-notifications-lab' : '-lab')
   mkdirSync(profile, { recursive: true, mode: 0o700 })
   app.setPath('userData', profile)
 }

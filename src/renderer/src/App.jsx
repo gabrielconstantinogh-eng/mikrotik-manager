@@ -47,12 +47,15 @@ function LoadingScreen({ error, onRetry }) {
 
 function App() {
   const [user, setUser] = useState(null)
+  const [notificationLab, setNotificationLab] = useState(false)
   const [authStatus, setAuthStatus] = useState('loading')
 
   const restoreAuthentication = useCallback(async () => {
     setAuthStatus('loading')
 
     try {
+      const lab = await window.api.notifications.enrollmentAvailable()
+      setNotificationLab(lab === true)
       const session = await window.api.auth.restore()
 
       setUser(session?.user || null)
@@ -101,7 +104,7 @@ function App() {
           path="/"
           element={user ? <MainLayout onLogout={handleLogout} /> : <Navigate to="/login" replace />}
         >
-          <Route index element={<Dashboard />} />
+          <Route index element={notificationLab ? <Navigate to="/notificacoes" replace /> : <Dashboard />} />
 
           <Route path="equipamentos" element={<Equipamentos />} />
 
