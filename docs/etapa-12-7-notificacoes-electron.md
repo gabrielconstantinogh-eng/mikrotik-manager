@@ -18,3 +18,17 @@ em preparação, sem chamadas de notificações à API de produção.
 Para dados reais requer API lab separada com migrations/flags aprovadas.
 Pendências: homologação UI, integração IPC real e formulários Lote C,
 broker independente, rebind e credenciais definitivas. Não mergear.
+
+## Lote C.1 — configuração de destinatários existentes
+Print fornecido pelo usuário confirma renderização inicial e Sidebar
+no ambiente comum. Resultado npm test anterior não fornecido.
+Componente modular para estado, revogação explícita, escopo paginado,
+preferências e histórico/digests. Escritas somente no desenvolvimento
+lab com MKM_NOTIFICATION_LAB_CONFIG=1, API lab com flags correspondentes.
+Sem fake de backend, sem alterações em produção. Enrollment/renew/
+confirmEmail continuam bloqueados no main até integração do broker.
+Dados não persistidos no renderer, sem retry automático de mutação,
+reconsulta após resultado ambíguo. Testes JSX ampliados, ainda não
+executados. Visualização comum continua em preparação; dados e
+formulários exigem destinatário existente no lab. Próximo C.2:
+formulários de vinculação e laboratório integrado do broker.

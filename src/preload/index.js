@@ -9,6 +9,7 @@ function subscribe(channel, callback) {
 
 const api = {
   notifications: {
+    configurationAvailable: () => ipcRenderer.invoke('notifications:configurationAvailable'),
     environment: () => ipcRenderer.invoke('notifications:environment'),
     recipients: (...args) => ipcRenderer.invoke('notifications:recipients', ...args),
     preferences: (...args) => ipcRenderer.invoke('notifications:preferences', ...args),
