@@ -64,3 +64,30 @@ Código email aparece no terminal da VPS; Telegram simulado via polling.
 Outras telas não fazem parte do backend interativo; não usá-las no lab.
 Sem entrega real ou workers de alertas; históricos podem ficar vazios.
 Testes pendentes, nenhuma mudança no ambiente produtivo.
+
+## C.3.2 — homologação interativa aprovada (30/12/2026)
+Revisões exercitadas: Electron 0db5658 e API 4cc1189.
+Evidência: checklist de homologação enviado pelo operador, 20/20
+cenários aprovados. Inicialização da API confirmada e login real no
+Electron após autenticação SSH por chave. Não houve necessidade de
+alterar configuração do sshd. Nenhuma credencial registrada aqui.
+
+- Email (4/4): solicitação, código sintético recebido no console,
+  confirmação pelo Electron, destinatário verificado.
+- Telegram (3/3): solicitação, confirmação via polling simulado,
+  destinatário verificado.
+- Configuração (4/4): habilitar, autorizar equipamento de laboratório,
+  desabilitar/reabilitar, remover/restaurar autorização.
+- Digest (5/5): alertas imediatos, resumo diário, horário 18:00,
+  America/Sao_Paulo, persistência das preferências.
+- Final (4/4): consultar ambos históricos, persistência após fechar
+  e reabrir Electron, revogação no fim do teste.
+
+Aprovado no escopo interativo. Consulta dos históricos não comprova
+entregas reais. Persistência ao reiniciar Electron não comprova
+persistência após destruir container. Resultado npm test na revisão
+C.3.2 não foi fornecido; 105/105 confirmados na revisão Lote B.
+Pendências: revisão visual e regressão final Lote D, renovação,
+rebind, runtime systemd e testes de provedor real antes de produção.
+Encerrar Electron e túnel, Ctrl+C no script da VPS para remover o
+container descartável. Sem merge nem habilitação de produção.
