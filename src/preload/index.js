@@ -8,6 +8,22 @@ function subscribe(channel, callback) {
 }
 
 const api = {
+  notifications: {
+    environment: () => ipcRenderer.invoke('notifications:environment'),
+    recipients: (...args) => ipcRenderer.invoke('notifications:recipients', ...args),
+    preferences: (...args) => ipcRenderer.invoke('notifications:preferences', ...args),
+    equipments: (...args) => ipcRenderer.invoke('notifications:equipments', ...args),
+    history: (...args) => ipcRenderer.invoke('notifications:history', ...args),
+    digests: (...args) => ipcRenderer.invoke('notifications:digests', ...args),
+    state: (...args) => ipcRenderer.invoke('notifications:state', ...args),
+    revoke: (...args) => ipcRenderer.invoke('notifications:revoke', ...args),
+    grant: (...args) => ipcRenderer.invoke('notifications:grant', ...args),
+    remove: (...args) => ipcRenderer.invoke('notifications:remove', ...args),
+    updatePreferences: (...args) => ipcRenderer.invoke('notifications:updatePreferences', ...args),
+    enroll: (...args) => ipcRenderer.invoke('notifications:enroll', ...args),
+    renew: (...args) => ipcRenderer.invoke('notifications:renew', ...args),
+    confirmEmail: (...args) => ipcRenderer.invoke('notifications:confirmEmail', ...args)
+  },
   provisioning: {
     environment: () => ipcRenderer.invoke('provisioning:environment'),
     list: (offset) => ipcRenderer.invoke('provisioning:list', offset),

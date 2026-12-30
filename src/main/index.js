@@ -20,6 +20,7 @@ import { registerEquipmentHandlers } from './modules/equipments/equipmentHandler
 import { registerConnectivityHandlers } from './modules/connectivity/connectivityHandlers.js'
 import { registerWinBoxHandlers } from './modules/winbox/winboxHandlers.js'
 import { registerAuthHandlers } from './modules/auth/authHandlers.js'
+import { registerNotificationHandlers, registerNotificationWindow } from './modules/notifications/notificationHandlers.js'
 import { registerMonitoringHandlers } from './modules/monitoring/monitoringHandlers.js'
 import { registerVpsHandlers } from './modules/vps/vpsHandlers.js'
 import { registerTerminalHandlers, registerTerminalWindow, revokeAllTerminalAccess } from './modules/terminal/terminalHandlers.js'
@@ -53,6 +54,7 @@ function createWindow() {
   registerTerminalWindow(mainWindow.webContents, rendererUrl)
   registerManagedWinboxWindow(mainWindow.webContents, rendererUrl)
   registerProvisioningWindow(mainWindow.webContents, rendererUrl)
+  registerNotificationWindow(mainWindow.webContents, rendererUrl)
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
@@ -78,6 +80,7 @@ app.whenReady().then(() => {
     registerWinBoxHandlers() //chamada para inicializar o handler de abertura do winbox
     registerAuthHandlers()
     registerMonitoringHandlers()
+    registerNotificationHandlers()
     registerVpsHandlers()
     registerTerminalHandlers()
   } catch (error) {

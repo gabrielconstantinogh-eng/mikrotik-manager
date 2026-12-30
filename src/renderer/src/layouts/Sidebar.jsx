@@ -4,6 +4,7 @@ import {
   Router,
   Network,
   Activity,
+  BellRing,
   Settings,
   LogOut,
   TerminalIcon,
@@ -64,6 +65,11 @@ function Sidebar({ onLogout, isLoading = false, vpsStatus = 'online' }) {
       title: 'Monitoramento',
       path: '/monitoramento',
       icon: Activity
+    },
+    {
+      title: 'Notificações',
+      path: '/notificacoes',
+      icon: BellRing
     },
     {
       title: 'Minha VPS',
@@ -229,7 +235,7 @@ function Sidebar({ onLogout, isLoading = false, vpsStatus = 'online' }) {
         {isLoading ? (
           /* Estado Skeleton com shimmer suave */
           <div className="space-y-1.5" aria-busy="true" aria-label="Carregando menu">
-            {Array.from({ length: 6 }).map((_, idx) => (
+            {Array.from({ length: menuItems.length }).map((_, idx) => (
               <div
                 key={idx}
                 className={`flex h-11 items-center rounded-xl px-3.5 ${

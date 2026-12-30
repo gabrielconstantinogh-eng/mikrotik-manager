@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react'
+import { BellRing, Mail, Send, RefreshCw, ShieldCheck, Clock3, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
+import Header from '../../../shared/components/Header.jsx'
+
+const panel='rounded-xl border border-slate-800 bg-slate-900 p-5'
+const action='inline-flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-sky-500 hover:text-sky-400 disabled:opacity-40'
+const stateLabel=r=>r.status==='revoked'?'Revogado':r.status==='pending'?'Aguardando confirmação':r.enabled?'Habilitado':'Verificado · desabilitado'
+const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('pt-BR'):'—'
+
+export default function Notificacoes(){
+ const [cursor,setCursor]=useState(null)
+ const [previous,setPrevious]=useState([])
+ const [revision,setRevision]=useState(0)
+ const [result,setResult]=useState({state:'loading'})
+ useEffect(()=>{
+  let active=true
+  async function load(){
+   setResult({state:'loading'})
+   try{
+    const mode=await window.api.notifications.environment()
+    if(!active)return
+    if(mode!=='lab'){setResult({state:'disabled'});return}
+    const response=await window.api.notifications.recipients({limit:50,after:cursor})
+    if(!active)return
+    if(!response.ok){setResult({state:response.code==='unavailable'?'unavailable':'error'});return}
+    setResult({state:'ready',page:response.data})
+   }catch{if(active)setResult({state:'error'})}
+  }
+  load()
+  return()=>{active=false}
+ },[cursor,revision])
+ const rows=result.page?.items??[]
+ const ready=result.state==='ready'
+ const available=result.state!=='disabled'
+ return <>
+  <Header title="Notificações inteligentes" description="Centralize seus canais de alerta, autorizações e resumos diários."/>
+  <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+   <div className="flex items-center gap-2 text-xs text-slate-400"><ShieldCheck size={16} className="text-sky-400"/>Configuração por usuário · credenciais protegidas</div>
+   <button type="button" className={action} disabled={!available||result.state==='loading'} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={15} className={result.state==='loading'?'animate-spin':''}/>Atualizar</button>
+  </div>
+  <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+   {[{name:'Telegram',Icon:Send,description:'Alertas imediatos de incidentes e recuperação.'},{name:'E-mail',Icon:Mail,description:'Alertas imediatos e resumos diários de incidentes.'}].map(({name,Icon,description})=><section key={name} className={panel}>
+    <div className="mb-4 flex items-center gap-3"><div className="rounded-xl bg-sky-500/10 p-3 text-sky-400"><Icon size={22}/></div><h2 className="text-base font-semibold">{name}</h2></div>
+    <p className="text-sm text-slate-400">{description}</p>
+    <p className="mt-3 text-xs text-slate-500">Vinculação e preferências serão disponibilizadas na próxima etapa.</p>
+   </section>)}
+  </div>
+  <section className={panel}>
+   <div className="mb-4 flex items-center gap-2"><BellRing size={19} className="text-sky-400"/><h2 className="font-semibold">Destinatários vinculados</h2></div>
+   {result.state==='loading'&&<p role="status" className="py-8 text-center text-sm text-slate-400">Consultando notificações...</p>}
+   {result.state==='disabled'&&<div role="status" className="rounded-lg border border-sky-500/20 bg-sky-500/5 p-4 text-sm text-slate-300"><p className="font-medium">Integração em preparação</p><p className="mt-2 text-xs text-slate-400">As notificações ainda não estão liberadas neste ambiente. Nenhuma configuração foi alterada.</p></div>}
+   {['error','unavailable'].includes(result.state)&&<div role="alert" className="flex gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-300"><AlertTriangle size={18}/><div>Não foi possível consultar os canais.<p className="mt-1 text-xs">Verifique a API do laboratório e tente novamente.</p></div></div>}
+   {ready&&rows.length===0&&<p className="py-8 text-center text-sm text-slate-400">Nenhum destinatário encontrado nesta página.</p>}
+   {ready&&rows.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 py-4">
+    <div><p className="text-sm font-medium">{r.channel==='email'?'E-mail':'Telegram'} · #{r.id}</p><p className="mt-1 text-xs text-slate-500">Criado em {date(r.created_at)}</p></div>
+    <span className={'rounded-full px-3 py-1 text-xs '+(r.status==='verified'&&r.enabled?'bg-emerald-500/10 text-emerald-400':r.status==='pending'?'bg-amber-500/10 text-amber-400':'bg-slate-800 text-slate-400')}>{stateLabel(r)}</span>
+   </div>)}
+   {ready&&<div className="mt-4 flex items-center justify-between gap-2 text-xs text-slate-400">
+    <span>Página {previous.length+1} · {rows.length} registros</span>
+    <div className="flex gap-2"><button className={action} disabled={!previous.length} aria-label="Página anterior" onClick={()=>{setCursor(previous.at(-1));setPrevious(v=>v.slice(0,-1))}}><ChevronLeft size={16}/></button><button className={action} disabled={!result.page.nextCursor} aria-label="Próxima página" onClick={()=>{setPrevious(v=>[...v,cursor]);setCursor(result.page.nextCursor)}}><ChevronRight size={16}/></button></div>
+   </div>}
+  </section>
+  <section className={panel+' mt-6'}><div className="flex items-center gap-2"><Clock3 size={19} className="text-sky-400"/><h2 className="font-semibold">Resumo diário (Digest)</h2></div><p className="mt-3 text-sm text-slate-400">Configuração de horários, equipamentos e histórico será integrada no próximo lote. Nenhum envio é iniciado por esta tela.</p></section>
+ </>
+}
