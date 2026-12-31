@@ -52,7 +52,7 @@ export default function Notificacoes(){
    <div className="flex items-center gap-2 text-xs text-slate-400"><ShieldCheck size={16} className="text-sky-400"/>Configuração por usuário · credenciais protegidas</div>
    <button type="button" className={action} disabled={mutationBusy||!available||result.state==='loading'} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={15} className={result.state==='loading'?'animate-spin':''}/>Atualizar</button>
   </div>
-  {ready&&<p className="mb-4 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-sky-300">Ambiente de laboratório · não use dados reais. Os provedores podem ser simulados.</p>}
+  {ready&&<p className="mb-4 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-sky-300">Ambiente de laboratório · use somente seus canais de teste autorizados pelo operador. Os provedores podem ser simulados ou reais. Não cadastre equipamentos ou destinatários de produção.</p>}
   {notice&&<p role="status" className="mb-4 rounded-lg border border-slate-700 p-3 text-sm text-slate-200">{notice}</p>}
   <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
    {[{name:'Telegram',Icon:Send,description:'Alertas imediatos de incidentes e recuperação.'},{name:'E-mail',Icon:Mail,description:'Alertas imediatos e resumos diários de incidentes.'}].map(({name,Icon,description})=><section key={name} className={panel}>

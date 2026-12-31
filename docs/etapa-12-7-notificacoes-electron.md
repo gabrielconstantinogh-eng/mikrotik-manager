@@ -130,3 +130,14 @@ Suíte npm test completa da API não foi executada nesta rodada.
 Pendente confirmação visual final do Electron, revisão operacional,
 systemd definitivo, credenciais e provedores reais, política futura
 de rebind e descoberta de Chat ID. Sem merge ou liberação produtiva.
+
+## 12.8.4/5 — homologação com canais reais
+Mantido o mesmo túnel SSH e npm run dev:notifications-lab. Instruções
+visuais agora distinguem laboratório real e simulado. Para o real,
+parear chat privado por nonce no terminal VPS, enviar /start normal,
+copiar Chat ID, solicitar desafio, confirmar na conversa e atualizar.
+E-mail: usar somente endereço autorizado pelo operador, confirmar código
+recebido, habilitar destinatários, autorizar enrollment-lab e alertas
+urgentes. Operador injeta incidente e recuperação sintéticos na base
+isolada; conferir alertas reais e histórico. Nenhuma mudança nos contratos
+IPC, URL, gates ou perfil de produção. Testes Electron ainda pendentes.

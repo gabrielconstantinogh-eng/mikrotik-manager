@@ -40,7 +40,7 @@ export default function EnrollmentPanel({channel,recipient=null,available,onChan
   {!available&&<p role="status" className="mt-3 text-xs text-amber-300">Vinculação ainda indisponível neste ambiente.</p>}
   {!recipient&&<form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();run(()=>window.api.notifications.enroll({channel,destination:destination.trim()}))}}>
    <label className="block text-sm">{email?'Endereço de e-mail':'Chat ID privado do Telegram'}<input className={input+' mt-2'} type={email?'email':'text'} inputMode={email?'email':'numeric'} autoComplete="off" required maxLength={email?320:19} value={destination} disabled={!available||busy||uncertain} onChange={e=>setDestination(e.target.value)}/></label>
-   <p className="text-xs text-slate-400">{email?'O código será enviado ao endereço informado.':'Inicie uma conversa privada com o bot configurado pela sua empresa e informe o Chat ID numérico. O código será enviado nessa conversa. Se não souber seu Chat ID, consulte o administrador do bot. No laboratório, use apenas o identificador fictício fornecido.'}</p>
+   <p className="text-xs text-slate-400">{email?'O código será enviado ao endereço informado.':'No laboratório real, conclua primeiro o pareamento indicado no terminal da VPS. Envie /start ao bot oficial, copie o Chat ID recebido e informe-o acima. O desafio será enviado à mesma conversa. No laboratório simulado, use o identificador fictício fornecido.'}</p>
    <button className={button} type="submit" disabled={!available||busy||uncertain||!destination.trim()}>{busy?'Solicitando...':'Enviar confirmação'}</button>
   </form>}
   {recipient&&<div className="mt-4 space-y-3">
