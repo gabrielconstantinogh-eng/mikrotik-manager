@@ -151,3 +151,11 @@ bloqueou geração até correção pelo operador, depois captura e entrega
 aprovadas em ambos os canais. Sem captura independente do histórico na
 interface; nenhum dado sensível registrado. Resumo diário não forçado
 nesta rodada. Perfil lab, npm run dev e gates de produção preservados.
+
+### 12.8.6 — regressão final aprovada (31/12/2026)
+Operador executou npm test em 6ed9ad8: 108/108 aprovados, zero falhas,
+zero skips/cancelamentos/todo, 6072,253414 ms. git diff --check sem saída.
+Warning MODULE_TYPELESS_PACKAGE_JSON não bloqueante. API 092d2da:
+seis grupos consolidados PASS, incluindo encerramento do relay.
+Homologação de desenvolvimento concluída; não houve build, merge ou
+deploy. Liberação fora do perfil lab permanece tarefa da etapa 12.9.
