@@ -141,3 +141,13 @@ recebido, habilitar destinatários, autorizar enrollment-lab e alertas
 urgentes. Operador injeta incidente e recuperação sintéticos na base
 isolada; conferir alertas reais e histórico. Nenhuma mudança nos contratos
 IPC, URL, gates ou perfil de produção. Testes Electron ainda pendentes.
+
+### Homologação integrada real — 30/12/2026
+Operador confirmou sucesso integral do tutorial na interface, vinculação
+Telegram/e-mail, configuração e recebimento dos quatro alertas reais
+(indisponibilidade e recuperação em ambos os canais). API f13c045,
+Electron candidato 6ea5fe3; laboratório 12m31s. Guarda de configuração
+bloqueou geração até correção pelo operador, depois captura e entrega
+aprovadas em ambos os canais. Sem captura independente do histórico na
+interface; nenhum dado sensível registrado. Resumo diário não forçado
+nesta rodada. Perfil lab, npm run dev e gates de produção preservados.
