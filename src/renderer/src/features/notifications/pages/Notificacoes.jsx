@@ -16,6 +16,7 @@ export default function Notificacoes(){
  const [canEnroll,setCanEnroll]=useState(false)
  const [selected,setSelected]=useState(null)
  const [writable,setWritable]=useState(false)
+ const [environment,setEnvironment]=useState('disabled')
  const [cursor,setCursor]=useState(null)
  const [previous,setPrevious]=useState([])
  const [revision,setRevision]=useState(0)
@@ -27,7 +28,9 @@ export default function Notificacoes(){
    try{
     const mode=await window.api.notifications.environment()
     if(!active)return
-    if(mode!=='lab'){setResult({state:'disabled'});return}
+    setEnvironment(mode)
+    setWritable(false);setCanEnroll(false)
+    if(!['lab','primary-read'].includes(mode)){setResult({state:'disabled'});return}
     const config=await window.api.notifications.configurationAvailable()
     if(!active)return
     setWritable(config===true)
@@ -52,7 +55,8 @@ export default function Notificacoes(){
    <div className="flex items-center gap-2 text-xs text-slate-400"><ShieldCheck size={16} className="text-sky-400"/>Configuração por usuário · credenciais protegidas</div>
    <button type="button" className={action} disabled={mutationBusy||!available||result.state==='loading'} onClick={()=>setRevision(v=>v+1)}><RefreshCw size={15} className={result.state==='loading'?'animate-spin':''}/>Atualizar</button>
   </div>
-  {ready&&<p className="mb-4 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-sky-300">Ambiente de laboratório · use somente seus canais de teste autorizados pelo operador. Os provedores podem ser simulados ou reais. Não cadastre equipamentos ou destinatários de produção.</p>}
+  {ready&&environment==='primary-read'&&<p className="mb-4 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-sky-300">Produção · somente consulta. Vinculação, alterações e envio ainda não liberados.</p>}
+  {ready&&environment==='lab'&&<p className="mb-4 rounded-lg border border-sky-500/20 bg-sky-500/5 p-3 text-xs text-sky-300">Ambiente de laboratório · use somente seus canais de teste autorizados pelo operador. Os provedores podem ser simulados ou reais. Não cadastre equipamentos ou destinatários de produção.</p>}
   {notice&&<p role="status" className="mb-4 rounded-lg border border-slate-700 p-3 text-sm text-slate-200">{notice}</p>}
   <div className="mb-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
    {[{name:'Telegram',Icon:Send,description:'Alertas imediatos de incidentes e recuperação.'},{name:'E-mail',Icon:Mail,description:'Alertas imediatos e resumos diários de incidentes.'}].map(({name,Icon,description})=><section key={name} className={panel}>
@@ -67,12 +71,12 @@ export default function Notificacoes(){
    <div className="mb-4 flex items-center gap-2"><BellRing size={19} className="text-sky-400"/><h2 className="font-semibold">Destinatários vinculados</h2></div>
    {result.state==='loading'&&<p role="status" className="py-8 text-center text-sm text-slate-400">Consultando notificações...</p>}
    {result.state==='disabled'&&<div role="status" className="rounded-lg border border-sky-500/20 bg-sky-500/5 p-4 text-sm text-slate-300"><p className="font-medium">Integração em preparação</p><p className="mt-2 text-xs text-slate-400">As notificações ainda não estão liberadas neste ambiente. Nenhuma configuração foi alterada.</p></div>}
-   {['error','unavailable'].includes(result.state)&&<div role="alert" className="flex gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-300"><AlertTriangle size={18}/><div>Não foi possível consultar os canais.<p className="mt-1 text-xs">Verifique a API do laboratório e tente novamente.</p></div></div>}
+   {['error','unavailable'].includes(result.state)&&<div role="alert" className="flex gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-300"><AlertTriangle size={18}/><div>Não foi possível consultar os canais.<p className="mt-1 text-xs">Verifique a disponibilidade da API e tente novamente.</p></div></div>}
    {ready&&rows.length===0&&<p className="py-8 text-center text-sm text-slate-400">Nenhum destinatário encontrado nesta página.</p>}
    {ready&&rows.map(r=><div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 py-4">
     <div><p className="text-sm font-medium">{r.channel==='email'?'E-mail':'Telegram'} · #{r.id}</p><p className="mt-1 text-xs text-slate-500">Criado em {date(r.created_at)}</p></div>
     <span className={'rounded-full px-3 py-1 text-xs '+(r.status==='verified'&&r.enabled?'bg-emerald-500/10 text-emerald-400':r.status==='pending'?'bg-amber-500/10 text-amber-400':'bg-slate-800 text-slate-400')}>{stateLabel(r)}</span>
-    {r.status!=='revoked'&&<button className={action} disabled={mutationBusy} onClick={()=>{setEnrollment(null);setSelected(r.id)}}>Configurar</button>}
+    {r.status!=='revoked'&&<button className={action} disabled={mutationBusy} onClick={()=>{setEnrollment(null);setSelected(r.id)}}>{writable?'Configurar':'Consultar'}</button>}
     {r.status==='pending'&&<button className={action} disabled={mutationBusy||!canEnroll} onClick={()=>{setSelected(null);setEnrollment({channel:r.channel,recipient:r})}}>Confirmar vínculo</button>}
    </div>)}
    {ready&&<div className="mt-4 flex items-center justify-between gap-2 text-xs text-slate-400">

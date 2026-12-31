@@ -3,11 +3,10 @@ import { API_ENVIRONMENT } from '../../shared/http/apiClient.js'
 import { authenticatedApiRequest } from '../../shared/http/authenticatedApiClient.js'
 import { sessionEpoch, assertSessionEpoch } from '../auth/authSessionService.js'
 import { operations, publicResult } from './notificationContract.mjs'
+import { notificationRelease, notificationOperationAllowed } from './notificationRelease.mjs'
 
 const windows=new Map()
-const configurationWrites=new Set(['state','revoke','grant','remove','updatePreferences'])
-const enrollmentWrites=new Set(['enroll','renew','confirmEmail'])
-const enrollmentAvailable=()=>mode()==='lab'&&process.env.MKM_NOTIFICATION_LAB_CONFIG==='1'&&process.env.MKM_NOTIFICATION_LAB_ENROLLMENT==='1'
+const release=()=>notificationRelease({packaged:app.isPackaged,environment:API_ENVIRONMENT,env:process.env})
 let writing=false
 const withoutHash=value=>{try{const url=new URL(value);url.hash='';return url.href}catch{return null}}
 export function registerNotificationWindow(owner,url){
@@ -19,22 +18,22 @@ function guard(event){
  if(!windows.has(event.sender.id)||!frame||frame.parent!==null||withoutHash(frame.url)!==windows.get(event.sender.id))throw Error('Origem não autorizada.')
 }
 function mode(){
- return !app.isPackaged&&API_ENVIRONMENT.name==='lab'?'lab':'disabled'
+ return release().mode
 }
 let inFlight=0
 const times=[]
 export function registerNotificationHandlers(){
  ipcMain.handle('notifications:environment',event=>{guard(event);return mode()})
- ipcMain.handle('notifications:configurationAvailable',event=>{guard(event);return mode()==='lab'&&process.env.MKM_NOTIFICATION_LAB_CONFIG==='1'})
- ipcMain.handle('notifications:enrollmentAvailable',event=>{guard(event);return enrollmentAvailable()})
+ ipcMain.handle('notifications:configurationAvailable',event=>{guard(event);return release().configuration})
+ ipcMain.handle('notifications:enrollmentAvailable',event=>{guard(event);return release().enrollment})
  for(const [name,build] of Object.entries(operations)){
   ipcMain.handle('notifications:'+name,async(event,...args)=>{
    try{guard(event)}catch{return {ok:false,code:'forbidden'}}
-   if(mode()!=='lab')return {ok:false,code:'disabled'}
+   if(mode()==='disabled')return {ok:false,code:'disabled'}
    let spec
    try{spec=build(...args)}catch{return {ok:false,code:'invalid'}}
    const write=spec.method!=='GET'
-   if(write&&!(configurationWrites.has(name)&&process.env.MKM_NOTIFICATION_LAB_CONFIG==='1'||enrollmentWrites.has(name)&&enrollmentAvailable()))return {ok:false,code:'disabled'}
+   if(!notificationOperationAllowed(release(),name,spec.method))return {ok:false,code:'disabled'}
    if(write&&writing)return {ok:false,code:'busy'}
    const now=Date.now()
    while(times.length&&times[0]<=now-60000)times.shift()
